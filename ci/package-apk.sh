@@ -1,0 +1,22 @@
+#!/bin/bash
+# Script to rename APK based on version from build.gradle.kts
+# Usage: ./package-apk.sh <path_to_apk_dir> <output_name_prefix>
+
+APK_DIR=$1
+PREFIX=$2
+
+# Extract version from build.gradle.kts
+VERSION_NAME=$(grep "versionName =" app/build.gradle.kts | sed 's/.*"\(.*\)".*/\1/')
+VERSION_CODE=$(grep "versionCode =" app/build.gradle.kts | sed 's/.*= //')
+
+echo "Packaging version $VERSION_NAME ($VERSION_CODE)"
+
+for apk in $APK_DIR/*.apk; do
+    if [ -f "$apk" ]; then
+        # Determine build type (debug/release) from filename
+        BUILD_TYPE=$(basename "$apk" | sed 's/app-\(.*\).apk/\1/')
+        NEW_NAME="${PREFIX}-v${VERSION_NAME}-${BUILD_TYPE}.apk"
+        mv "$apk" "$APK_DIR/$NEW_NAME"
+        echo "Renamed $(basename "$apk") to $NEW_NAME"
+    fi
+done

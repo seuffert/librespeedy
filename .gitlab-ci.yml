@@ -1,0 +1,68 @@
+# Use the custom image from your GitLab Container Registry
+image: $CI_REGISTRY_IMAGE/android-build-base:jdk-17-api-36
+
+variables:
+  # Optimize Gradle for CI environment
+  # -Dorg.gradle.daemon=false: Important for CI to avoid hanging processes
+  # -Dorg.gradle.parallel=true: Speed up compilation inside the single job
+  # -Dorg.gradle.jvmargs: Set memory limits to prevent runner crashes
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.parallel=true -Dorg.gradle.jvmargs='-Xmx2048m -XX:MaxMetaspaceSize=512m'"
+  GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
+
+# Global cache: share between different pipelines to speed up dependency resolution
+cache:
+  key:
+    files:
+      - gradle/wrapper/gradle-wrapper.properties
+      - gradle/libs.versions.toml
+  paths:
+    - .gradle/wrapper
+    - .gradle/caches
+  policy: pull-push
+
+before_script:
+  - chmod +x gradlew
+
+stages:
+  - build
+  - release
+
+# Consolidated "Verify & Build" job to save CI minutes on GitLab Free Tier
+verify_and_build:
+  stage: build
+  interruptible: true # Auto-cancel if a new commit is pushed
+  script:
+    # Run all tasks in a single command. 
+    # Gradle's task graph ensures 'compile' is only run once and reused for all.
+    - ./gradlew lintDebug testDebugUnitTest
+    # Only build the APK on main or tags to save even more minutes on feature branches
+    - |
+      if [[ "$CI_COMMIT_BRANCH" == "$CI_DEFAULT_BRANCH" || -n "$CI_COMMIT_TAG" ]]; then
+        echo "Building release artifacts..."
+        ./gradlew assembleDebug
+        chmod +x ci/package-apk.sh
+        ./ci/package-apk.sh app/build/outputs/apk/debug LibreSpeedy
+      else
+        echo "Skipping APK build for feature branch (Lint & Tests only)."
+      fi
+  artifacts:
+    when: always
+    paths:
+      - app/build/reports/lint-results-debug.html
+      - app/build/reports/tests/testDebugUnitTest/
+      - app/build/outputs/apk/debug/*.apk
+    expire_in: 1 week
+
+# Create a GitLab Release only when a tag is pushed
+gitlab_release:
+  stage: release
+  image: registry.gitlab.com/gitlab-org/release-cli:latest
+  script:
+    - echo "Creating release for $CI_COMMIT_TAG"
+  release:
+    name: 'Release $CI_COMMIT_TAG'
+    description: 'Automatic release of $CI_COMMIT_TAG from GitLab CI'
+    tag_name: '$CI_COMMIT_TAG'
+    ref: '$CI_COMMIT_SHA'
+  rules:
+    - if: $CI_COMMIT_TAG

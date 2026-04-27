@@ -1,0 +1,30 @@
+<resources>
+    <string name="app_name">LibreSpeedy</string>
+    <string name="server_url">Server URL</string>
+    <string name="server_url_placeholder">https://librespeed.example.com</string>
+    <string name="stop">Stop</string>
+    <string name="start_ipv4">Start IPv4</string>
+    <string name="start_ipv6">Start IPv6</string>
+    <string name="measuring_ping">Measuring ping…</string>
+    <string name="testing_download">Testing download…</string>
+    <string name="testing_upload">Testing upload…</string>
+    <string name="ping">Ping</string>
+    <string name="jitter">Jitter</string>
+    <string name="download">Download</string>
+    <string name="upload">Upload</string>
+    <string name="ip_information">IP Information</string>
+    <string name="error_enter_url">Please enter a server URL</string>
+    <string name="fetching_ip">Fetching IP information…</string>
+    <string name="ip_fetch_failed">IP Fetch failed: %1$s</string>
+    <string name="warming_up">Warming up connection…</string>
+    <string name="ping_sample">Ping: sample %1$d of %2$d</string>
+    <string name="download_info">Download: %1$d streams, %2$ds</string>
+    <string name="download_progress">Download: %1$d streams · %2$ds / %3$ds</string>
+    <string name="download_complete">Download complete: %1$.2f Mbps</string>
+    <string name="upload_info">Upload: %1$d streams, %2$ds</string>
+    <string name="upload_progress">Upload: %1$d streams · %2$ds / %3$ds</string>
+    <string name="test_complete">Test complete</string>
+    <string name="test_failed">Test failed</string>
+    <string name="error_msg">Error: %1$s</string>
+    <string name="test_stopped">Test stopped</string>
+</resources>
