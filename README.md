@@ -2,7 +2,7 @@
 
 LibreSpeedy is a modern, lightweight Android speed test client designed specifically for **LibreSpeed** backends. It provides accurate measurements of download speed, upload speed, ping, and jitter, with a focus on privacy and transparency.
 
-![Build Status](https://gitlab.com/your-username/librespeedy/badges/main/pipeline.svg)
+![Build Status](https://gitlab.com/seuffert/librespeedy/badges/main/pipeline.svg)
 ![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)
 
 ## Features
@@ -22,7 +22,7 @@ LibreSpeedy is a modern, lightweight Android speed test client designed specific
 
 ### Installation
 
-1. Download the latest `.apk` or `.aab` from the [Releases](https://gitlab.com/your-username/librespeedy/-/releases) page.
+1. Download the latest `.apk` or `.aab` from the [Releases](https://gitlab.com/seuffert/librespeedy/-/releases) page.
 2. Install it on your device.
 3. Enter your server URL (e.g., `https://speedtest.example.com`) and hit Start!
 
@@ -34,7 +34,7 @@ LibreSpeedy is built using the latest Android toolchain.
 
 1. Clone the repository:
    ```bash
-   git clone https://gitlab.com/your-username/librespeedy.git
+   git clone https://gitlab.com/seuffert/librespeedy.git
    ```
 2. Open the project in **Android Studio Panda (2025.3.4)** or higher.
 3. Ensure you have **JDK 17** configured.
@@ -50,25 +50,9 @@ We maintain a suite of unit tests for core logic and state management:
 ./gradlew test
 ```
 
-## CI/CD and Docker
+## Infrastructure
 
-To speed up GitLab CI, we use a custom Docker image containing the Android SDK.
-
-### Building and Pushing the Build Image
-
-If you need to update the build environment:
-1. Build the image:
-   ```bash
-   docker build -t registry.gitlab.com/your-username/librespeedy/android-build-base:latest ci/build-env/
-   ```
-2. Login to GitLab Registry:
-   ```bash
-   docker login registry.gitlab.com
-   ```
-3. Push the image:
-   ```bash
-   docker push registry.gitlab.com/your-username/librespeedy/android-build-base:latest
-   ```
+Details about our CI/CD pipeline and custom Docker build environment can be found in the [ci/ directory](ci/README.md).
 
 ## Contributing
 
