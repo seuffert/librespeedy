@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group
+        android:translateX="54"
+        android:translateY="58"
+        android:scaleX="1.15"
+        android:scaleY="1.15">
+
+        <!-- Track Background -->
+        <path
+            android:pathData="M -28.5, 22.0 A 36,36 0 0,1 28.5, 22.0"
+            android:strokeWidth="6"
+            android:strokeColor="#334155"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000"/>
+
+        <!-- Tick marks -->
+        <path
+            android:pathData="M -25.5,19 L -21,16 M 25.5,19 L 21,16 M 0,-32 L 0,-28 M -27.7,-16 L -24.2,-14 M 27.7,-16 L 24.2,-14 M -16,-27.7 L -14,-24.2 M 16,-27.7 L 14,-24.2 M -32.5,-3 L -28.5,-3 M 32.5,-3 L 28.5,-3"
+            android:strokeWidth="2.5"
+            android:strokeColor="#475569"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000"/>
+
+        <!-- Active Speed Arc -->
+        <path
+            android:pathData="M -28.5, 22.0 A 36,36 0 0,1 18.0, -31.2"
+            android:strokeWidth="6"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:startX="-28.5" android:startY="22.0"
+                    android:endX="28.5" android:endY="22.0"
+                    android:type="linear">
+                    <item android:color="#2dd4bf" android:offset="0.0"/>
+                    <item android:color="#3b82f6" android:offset="0.6"/>
+                    <item android:color="#60a5fa" android:offset="1.0"/>
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Needle -->
+        <path
+            android:pathData="M -3.5, 2.5 L 18.0, -31.2 L 3.5, -2.5 Z"
+            android:fillColor="#f8fafc"/>
+
+        <!-- Center Hub Base -->
+        <path
+            android:pathData="M 0,-8 A 8,8 0 1,1 0,8 A 8,8 0 1,1 0,-8"
+            android:fillColor="#0f172a"/>
+
+        <!-- Center Hub Inner -->
+        <path
+            android:pathData="M 0,-4 A 4,4 0 1,1 0,4 A 4,4 0 1,1 0,-4"
+            android:fillColor="#3b82f6"/>
+    </group>
+</vector>
