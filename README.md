@@ -1,4 +1,4 @@
-# LibreSpeedy
+# <img src="fastlane/metadata/android/en-US/images/icon.png" width="48" height="48"> LibreSpeedy
 
 LibreSpeedy is a modern, lightweight Android speed test client designed specifically for **LibreSpeed** backends. It provides accurate measurements of download speed, upload speed, ping, and jitter, with a focus on privacy and transparency.
 

@@ -1,0 +1,38 @@
+# This is a draft of the F-Droid metadata file (recipe)
+# You will eventually submit this to: https://gitlab.com/fdroid/fdroiddata/-/tree/master/metadata
+
+Categories:
+  - Internet
+  - System
+License: Apache-2.0
+SourceCode: https://gitlab.com/seuffert/librespeedy
+IssueTracker: https://gitlab.com/seuffert/librespeedy/-/issues
+
+Summary: A modern, private speed test client for LibreSpeed backends.
+Description: |-
+    LibreSpeedy is a lightweight, open-source speed test client designed specifically for LibreSpeed backends.
+
+    Experience accurate network performance testing without the trackers, bloat, or privacy concerns of commercial speed test apps.
+
+    Features:
+    * Direct Integration: Works with any standard LibreSpeed PHP backend.
+    * IPv4 & IPv6 Support: Test both connection types with dedicated buttons.
+    * Accurate Results: Optimized for high-speed connections using multiple parallel streams.
+    * Modern Design: Built with Jetpack Compose and Material 3, supporting Dynamic Color.
+    * Privacy Focused: No analytics, no tracking, and no unnecessary permissions.
+
+RepoType: git
+Repo: https://gitlab.com/seuffert/librespeedy
+
+Builds:
+  - versionName: 0.1.1
+    versionCode: 101
+    commit: v0.1.1
+    subdir: app
+    gradle:
+      - yes
+
+AutoUpdateMode: Version v%v
+UpdateCheckMode: Tags
+CurrentVersion: 0.1.1
+CurrentVersionCode: 110
