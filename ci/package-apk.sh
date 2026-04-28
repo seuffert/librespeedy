@@ -5,17 +5,14 @@
 APK_DIR=$1
 PREFIX=$2
 
-# Extract version from version.properties and remove possible carriage returns
-VERSION_NAME=$(grep "VERSION_NAME=" version.properties | cut -d'=' -f2 | tr -d '\r')
-VERSION_CODE=$(grep "VERSION_CODE=" version.properties | cut -d'=' -f2 | tr -d '\r')
+# Extract version from build.gradle.kts
+VERSION_NAME=$(grep "versionName =" app/build.gradle.kts | sed 's/.*"\(.*\)".*/\1/')
+VERSION_CODE=$(grep "versionCode =" app/build.gradle.kts | sed 's/.*= //')
 
 echo "Packaging version $VERSION_NAME ($VERSION_CODE)"
 echo "Scanning $APK_DIR for APKs..."
 
 # Output variables for GitLab CI if needed
-if [ -n "$GITHUB_ENV" ]; then
-    echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
-fi
 # GitLab CI way of passing variables to other stages
 echo "VERSION_NAME=$VERSION_NAME" > build.env
 
