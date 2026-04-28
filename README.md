@@ -3,6 +3,7 @@
 LibreSpeedy is a modern, lightweight Android speed test client designed specifically for **LibreSpeed** backends. It provides accurate measurements of download speed, upload speed, ping, and jitter, with a focus on privacy and transparency.
 
 ![Build Status](https://gitlab.com/seuffert/librespeedy/badges/main/pipeline.svg)
+ [![Latest Release](https://gitlab.com/seuffert/librespeedy/-/badges/release.svg)](https://gitlab.com/seuffert/librespeedy/-/releases)
 ![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)
 
 ## Features
