@@ -3,7 +3,7 @@
 ## Project snapshot
 - Single-module Android app: only `:app` is included in `settings.gradle.kts`.
 - Stack is Kotlin + Jetpack Compose + Hilt + coroutines + OkHttp; versions live in `gradle/libs.versions.toml`.
-- Build targets: `compileSdk = 36`, `targetSdk = 36`, `minSdk = 31` (Android 12+), Java/Kotlin JVM 17 (`app/build.gradle.kts`).
+- Build targets: `compileSdk = 36`, `targetSdk = 36`, `minSdk = 31` (Android 12+); Gradle runs on JDK 25 while app compilation stays on Java/Kotlin JVM 17 (`app/build.gradle.kts`, `gradle/gradle-daemon-jvm.properties`).
 - `README.md` and `LICENSE` (Apache 2.0) are present in the root.
 - CI/CD is configured via `.gitlab-ci.yml` using a custom Docker build image.
 

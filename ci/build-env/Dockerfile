@@ -1,5 +1,5 @@
-# Use Eclipse Temurin for a reliable JDK 17 base
-FROM eclipse-temurin:17-jdk-focal
+# Use Eclipse Temurin for a reliable JDK 25 base
+FROM eclipse-temurin:25-jdk
 
 # Set environment variables
 ENV ANDROID_SDK_TOOLS="14742923"

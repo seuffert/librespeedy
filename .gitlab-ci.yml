@@ -1,5 +1,5 @@
 # Use the custom image from your GitLab Container Registry
-image: $CI_REGISTRY_IMAGE/android-build-base:jdk-17-api-36
+image: $CI_REGISTRY_IMAGE/android-build-base:jdk-25-api-36
 
 # Workflow rules to save CI minutes on GitLab Free Tier
 workflow:
