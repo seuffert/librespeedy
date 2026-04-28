@@ -37,8 +37,9 @@ LibreSpeedy is built using the latest Android toolchain.
    git clone https://gitlab.com/seuffert/librespeedy.git
    ```
 2. Open the project in **Android Studio Panda (2025.3.4)** or higher.
-3. Ensure you have **JDK 17** configured.
-4. Build the project:
+3. Ensure Gradle runs with **JDK 25** configured.
+4. The Android app itself still targets **Java 17 / Kotlin JVM 17** bytecode.
+5. Build the project:
    ```bash
    ./gradlew assembleDebug
    ```

@@ -16,11 +16,11 @@ To ensure fast and reproducible builds on GitLab's shared runners, we use a cust
 
 ### Building and Pushing the Build Image
 
-If you need to update the build environment (e.g., to upgrade the Android SDK or Build Tools):
+If you need to update the build environment (e.g., to upgrade the Android SDK, Build Tools, or JDK):
 
 1. **Build the image**:
    ```bash
-   docker build -t registry.gitlab.com/seuffert/librespeedy/android-build-base:latest ci/build-env/
+   docker build -t registry.gitlab.com/seuffert/librespeedy/android-build-base:jdk-25-api-36 ci/build-env/
    ```
 
 2. **Login to GitLab Registry**:
@@ -30,7 +30,7 @@ If you need to update the build environment (e.g., to upgrade the Android SDK or
 
 3. **Push the image**:
    ```bash
-   docker push registry.gitlab.com/seuffert/librespeedy/android-build-base:latest
+   docker push registry.gitlab.com/seuffert/librespeedy/android-build-base:jdk-25-api-36
    ```
 
 ## Packaging Script
