@@ -7,7 +7,7 @@ ENV ANDROID_HOME="/opt/android-sdk"
 ENV PATH="$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools"
 
 # Install dependencies
-RUN apt-get update && apt-get install -y wget tar unzip git && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y curl wget tar unzip git && rm -rf /var/lib/apt/lists/*
 
 # Download and install Android Command Line Tools
 RUN mkdir -p $ANDROID_HOME/cmdline-tools && \
