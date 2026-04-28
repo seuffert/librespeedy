@@ -1,6 +1,21 @@
 # Use the custom image from your GitLab Container Registry
 image: $CI_REGISTRY_IMAGE/android-build-base:jdk-17-api-36
 
+# Workflow rules to save CI minutes on GitLab Free Tier
+workflow:
+  rules:
+    # 1. Always run for tags (Releases)
+    - if: $CI_COMMIT_TAG
+    # 2. Always run for the main branch
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    # 3. Always run for Merge Requests
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    # 4. Manual 'on-demand' build for branches without an MR 
+    #    (Triggered by including [ci build] in the commit message)
+    - if: '$CI_COMMIT_MESSAGE =~ /\[ci build\]/'
+    # 5. Otherwise, don't run (Saves minutes on WIP pushes to branches)
+    - when: never
+
 variables:
   # Optimize Gradle for CI environment
   # -Dorg.gradle.daemon=false: Important for CI to avoid hanging processes
