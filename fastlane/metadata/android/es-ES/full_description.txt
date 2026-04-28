@@ -1,0 +1,12 @@
+LibreSpeedy es un cliente de prueba de velocidad ligero y de código abierto diseñado específicamente para backends de LibreSpeed.
+
+Experimente pruebas precisas de rendimiento de red sin los rastreadores, el exceso de funciones o las preocupaciones de privacidad de las aplicaciones comerciales.
+
+<b>Características:</b>
+• <b>Integración directa:</b> Funciona con cualquier backend estándar de PHP de LibreSpeed.
+• <b>Soporte para IPv4 e IPv6:</b> Pruebe ambos tipos de conexión con botones dedicados.
+• <b>Resultados precisos:</b> Optimizado para conexiones de alta velocidad mediante múltiples flujos paralelos.
+• <b>Diseño moderno:</b> Creado con Jetpack Compose y Material 3, compatible con Color Dinámico.
+• <b>Privacidad garantizada:</b> Sin análisis, sin rastreo y sin permisos innecesarios.
+
+Ya sea que esté probando su propio servidor o una instancia pública, LibreSpeedy proporciona la transparencia y la velocidad que necesita.

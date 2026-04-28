@@ -11,6 +11,13 @@ VERSION_CODE=$(grep "versionCode =" app/build.gradle.kts | sed 's/.*= //')
 
 echo "Packaging version $VERSION_NAME ($VERSION_CODE)"
 
+# Output variables for GitLab CI if needed
+if [ -n "$GITHUB_ENV" ]; then
+    echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+fi
+# GitLab CI way of passing variables to other stages
+echo "VERSION_NAME=$VERSION_NAME" > build.env
+
 for apk in $APK_DIR/*.apk; do
     if [ -f "$apk" ]; then
         # Determine build type (debug/release) from filename

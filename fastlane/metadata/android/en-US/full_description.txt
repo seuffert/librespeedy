@@ -1,0 +1,12 @@
+LibreSpeedy is a lightweight, open-source speed test client designed specifically for LibreSpeed backends.
+
+Experience accurate network performance testing without the trackers, bloat, or privacy concerns of commercial speed test apps.
+
+<b>Features:</b>
+• <b>Direct Integration:</b> Works with any standard LibreSpeed PHP backend.
+• <b>IPv4 & IPv6 Support:</b> Test both connection types with dedicated buttons.
+• <b>Accurate Results:</b> Optimized for high-speed connections using multiple parallel streams.
+• <b>Modern Design:</b> Built with Jetpack Compose and Material 3, supporting Dynamic Color.
+• <b>Privacy Focused:</b> No analytics, no tracking, and no unnecessary permissions.
+
+Whether you're testing your own server or a public instance, LibreSpeedy provides the transparency and speed you need.
