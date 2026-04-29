@@ -1,0 +1,5 @@
+<resources>
+    <!-- Default off; enabled in debug source set only. -->
+    <bool name="enable_per_stream_logging">false</bool>
+</resources>
+

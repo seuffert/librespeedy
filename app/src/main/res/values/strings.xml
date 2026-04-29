@@ -27,4 +27,13 @@
     <string name="test_failed">Test failed</string>
     <string name="error_msg">Error: %1$s</string>
     <string name="test_stopped">Test stopped</string>
+    <string name="checking_reachability">Checking reachability…</string>
+    <string name="reachability_status">IPv4 %1$s • IPv6 %2$s</string>
+    <string name="reachability_invalid_url">Invalid URL format</string>
+    <string name="reachability_dns_failed">Domain name not found</string>
+    <string name="reachability_connection_timeout">Connection timeout</string>
+    <string name="reachability_http_error">Server error (HTTP %1$d)</string>
+    <string name="reachability_ssl_error">SSL/TLS certificate error</string>
+    <string name="reachability_connection_refused">Connection refused</string>
+    <string name="reachability_unknown_error">Connection failed: %1$s</string>
 </resources>

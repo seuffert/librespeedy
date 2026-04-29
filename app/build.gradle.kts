@@ -7,14 +7,17 @@ plugins {
 
 android {
     namespace = "org.seuffert.net.librespeedy"
+    // noinspection GradleDependency
     compileSdk = 36
 
     defaultConfig {
         applicationId = "org.seuffert.net.librespeedy"
         minSdk = 31
+        // noinspection OldTargetApi
         targetSdk = 36
-        versionCode = 101
-        versionName = "0.1.1"
+        // also change in fastlane metadata
+        versionCode = 200
+        versionName = "0.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -22,6 +25,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             isDebuggable = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -37,13 +41,14 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlin {
-        compilerOptions {
-            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-        }
-    }
     buildFeatures {
         compose = true
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
 

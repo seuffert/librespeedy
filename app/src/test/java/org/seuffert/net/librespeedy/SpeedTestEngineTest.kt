@@ -1,7 +1,11 @@
 package org.seuffert.net.librespeedy
 
+import android.content.Context
+import android.content.res.Resources
+import android.util.Log
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
 import io.mockk.spyk
 import kotlinx.coroutines.test.runTest
 import okhttp3.Call
@@ -16,25 +20,36 @@ class SpeedTestEngineTest {
 
     private lateinit var engine: SpeedTestEngine
     private val mockClient = mockk<OkHttpClient>(relaxed = true)
+    private val mockContext = mockk<Context>(relaxed = true)
+    private val mockResources = mockk<Resources>(relaxed = true)
 
     @Before
     fun setup() {
+        // Mock Log to prevent RuntimeException in unit tests
+        mockkStatic(Log::class)
+        every { Log.d(any<String>(), any<String>()) } returns 0
+        every { Log.d(any<String>(), any<String>(), any<Throwable>()) } returns 0
+        every { Log.e(any<String>(), any<String>(), any<Throwable>()) } returns 0
+        every { Log.w(any<String>(), any<String>()) } returns 0
+
         val mockBuilder = mockk<OkHttpClient.Builder>(relaxed = true)
         every { mockClient.newBuilder() } returns mockBuilder
         every { mockBuilder.build() } returns mockClient
-        engine = SpeedTestEngine(mockClient)
+        every { mockContext.resources } returns mockResources
+        every { mockResources.getBoolean(R.bool.enable_per_stream_logging) } returns false
+        engine = SpeedTestEngine(mockClient, mockContext)
     }
 
     @Test
     fun `baseUrl should append backend if missing`() {
-        assertEquals("https://example.com/backend", engine.baseUrl("https://example.com"))
-        assertEquals("https://example.com/backend", engine.baseUrl("https://example.com/"))
+        assertEquals("https://example.com/backend", engine.baseUrl("https://example.com").toString())
+        assertEquals("https://example.com/backend", engine.baseUrl("https://example.com/").toString())
     }
 
     @Test
     fun `baseUrl should not append backend if already present`() {
-        assertEquals("https://example.com/backend", engine.baseUrl("https://example.com/backend"))
-        assertEquals("https://example.com/backend", engine.baseUrl("https://example.com/backend/"))
+        assertEquals("https://example.com/backend", engine.baseUrl("https://example.com/backend").toString())
+        assertEquals("https://example.com/backend", engine.baseUrl("https://example.com/backend/").toString())
     }
 
     @Test
