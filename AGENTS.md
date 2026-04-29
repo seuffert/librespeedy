@@ -9,7 +9,7 @@
 
 ## Runtime architecture
 - App entry is `LibreSpeedyApp` (`@HiltAndroidApp`) plus `MainActivity` (`@AndroidEntryPoint`).
-- UI, screen layout, and custom drawing all currently live in `app/src/main/java/org/seuffert/net/librespeedy/MainActivity.kt`; `SpeedTestScreen()` is the top-level Compose screen.
+- `MainActivity.kt` is now a thin activity host. UI is split by feature/package: `ui/screen/LibreSpeedyAppRoot.kt` + `ui/screen/SpeedTestScreen.kt`, `ui/about/AboutScreen.kt`, and reusable components in `ui/components/MetricCard.kt`.
 - Theme is in `app/src/main/java/org/seuffert/net/librespeedy/ui/theme/` (`Color.kt`, `Theme.kt`, `Type.kt`); `LibreSpeedyTheme` wraps `setContent` in `MainActivity` and supports Material 3 Dynamic Color.
 - State flows one way: `SpeedTestViewModel.state: StateFlow<SpeedTestUiState>` → `collectAsStateWithLifecycle()` in `SpeedTestScreen()`.
 - `TestPhase` enum values: `IDLE → PING → DOWNLOAD → UPLOAD → DONE`; `isRunning` in the screen is `phase != IDLE && phase != DONE`.
@@ -22,21 +22,21 @@
 - The app talks directly to LibreSpeed PHP endpoints: `empty.php` for warmup/ping/upload, `garbage.php?ckSize=...` for download streams, and `getIP.php` for IP/ISP info.
 - IPv4/IPv6 are separate execution paths: `SpeedTestEngine` builds dedicated clients with custom `Dns` filters (`Inet4Address` / `Inet6Address`), and `SpeedTestScreen()` exposes separate Start buttons.
 - Throughput logic is intentionally benchmark-tuned: forced HTTP/1.1, high OkHttp dispatcher limits (`maxRequests=128`, `maxRequestsPerHost=64`), a 64-connection pool, and a `PROTOCOL_OVERHEAD_FACTOR = 1.05` multiplier in `SpeedTestEngine.kt`.
-- Stream ramp-up: the first `DOWNLOAD_STREAMS_START = 4` / `UPLOAD_STREAMS_START = 4` streams launch immediately; each additional stream is delayed by `STREAM_SPAWN_DELAY_MS = 1_000L` ms (e.g., stream 5 waits 1 s, stream 6 waits 2 s, up to `DOWNLOAD_STREAMS_MAX = 8` / `UPLOAD_STREAMS_MAX = 8`).
+- Stream ramp-up: the first `DOWNLOAD_STREAMS_START = 4` / `UPLOAD_STREAMS_START = 4` streams launch immediately; each additional stream is delayed by `STREAM_SPAWN_DELAY_MS = 1_000L` ms (e.g., stream 5 waits 1 s, stream 6 waits 2 s, up to `DOWNLOAD_STREAMS_MAX = 8` / `UPLOAD_STREAMS_MAX = 4`).
 - `SpeedTestUiState` holds both raw and calculated throughput: `rawDownloadMbps`/`rawUploadMbps` are the measured byte rate converted to Mbps; `downloadMbps`/`uploadMbps` are those values multiplied by `PROTOCOL_OVERHEAD_FACTOR`. The UI displays the calculated values; tests assert on both.
 
 ## Dependency injection and code conventions
 - Hilt uses KSP, not KAPT (`"ksp"(libs.hilt.android.compiler)` / `"ksp"(libs.hilt.compiler)` in `app/build.gradle.kts`).
 - Shared networking setup belongs in `app/src/main/java/org/seuffert/net/librespeedy/di/NetworkModule.kt`; `provideOkHttpClient()` disables caching and sets 10s connect / 30s read-write timeouts.
-- This project has not yet split UI into feature packages; prefer minimal edits that match the current flat structure unless you are intentionally refactoring. Theme files are the exception and live under `ui/theme/`.
-- `MetricCard()` in `MainActivity.kt` is the main reusable UI primitive; its progress border is custom-drawn with `Canvas` + `PathEffect` via the private `createRoundedRectPath()` helper in the same file, not stock progress widgets.
+- UI is split into focused files under `ui/screen/`, `ui/about/`, and `ui/components/`; keep new composables in the matching package rather than growing `MainActivity.kt`.
+- `MetricCard()` in `ui/components/MetricCard.kt` is the main reusable UI primitive; its progress border is custom-drawn with `Canvas` + `PathEffect` via the private `createRoundedRectPath()` helper in the same file, not stock progress widgets.
 - User-facing copy is localized at least in `app/src/main/res/values/strings.xml`, `values-de/strings.xml`, and `values-es/strings.xml`; update all three when changing existing strings.
 
 ## Verified developer workflows
 - Debug APK build: `./gradlew :app:assembleDebug`
 - Local JVM tests: `./gradlew :app:testDebugUnitTest`
 - Combined smoke check: `./gradlew :app:testDebugUnitTest :app:assembleDebug`
-- Automated tests: 8 unit tests covering `SpeedTestEngine` logic (URL normalization, Mbps calculation, JSON parsing) and `SpeedTestViewModel` (state transitions).
+- Automated tests: 11 unit tests covering `SpeedTestEngine` logic (URL normalization, Mbps calculation, JSON parsing) and `SpeedTestViewModel` (state transitions).
 - Testing stack: JUnit 4 + MockK + kotlinx-coroutines-test + org.json.
 
 ## Practical editing guidance

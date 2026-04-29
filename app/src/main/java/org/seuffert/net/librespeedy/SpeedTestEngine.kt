@@ -30,7 +30,6 @@ import okhttp3.Dispatcher
 import okhttp3.Protocol
 import java.net.Inet4Address
 import java.net.Inet6Address
-import java.net.InetAddress
 import java.net.UnknownHostException
 import java.util.Locale
 import java.util.concurrent.TimeUnit
@@ -80,15 +79,13 @@ class SpeedTestEngine @Inject constructor(
         .connectionPool(ConnectionPool(64, 5, TimeUnit.MINUTES))
         .build()
 
-    private val ipv4Client = client.newBuilder().dns(object : Dns {
-        override fun lookup(hostname: String): List<InetAddress> =
-            Dns.SYSTEM.lookup(hostname).filterIsInstance<Inet4Address>()
-    }).build()
+    private val ipv4Client = client.newBuilder().dns { hostname ->
+        Dns.SYSTEM.lookup(hostname).filterIsInstance<Inet4Address>()
+    }.build()
 
-    private val ipv6Client = client.newBuilder().dns(object : Dns {
-        override fun lookup(hostname: String): List<InetAddress> =
-            Dns.SYSTEM.lookup(hostname).filterIsInstance<Inet6Address>()
-    }).build()
+    private val ipv6Client = client.newBuilder().dns { hostname ->
+        Dns.SYSTEM.lookup(hostname).filterIsInstance<Inet6Address>()
+    }.build()
 
     private fun getClient(useIpv6: Boolean): OkHttpClient = if (useIpv6) ipv6Client else ipv4Client
 
