@@ -37,5 +37,22 @@
     <string name="reachability_ssl_error">Error de certificado SSL/TLS</string>
     <string name="reachability_connection_refused">Conexión rechazada</string>
     <string name="reachability_unknown_error">Falló la conexión: %1$s</string>
+    <string name="about_title">Acerca de</string>
+    <string name="about_back">Atrás</string>
+    <string name="about_description">Un cliente Android centrado en la privacidad para backends de LibreSpeed.</string>
+    <string name="about_app_info">Información de la aplicación</string>
+    <string name="about_version_value">Versión: %1$s (%2$d)</string>
+    <string name="about_build_type_value">Build: %1$s</string>
+    <string name="about_package_value">Paquete: %1$s</string>
+    <string name="about_privacy_title">Privacidad</string>
+    <string name="about_privacy_body">Sin seguimiento, sin analíticas y sin permisos innecesarios. La app solo usa acceso de red para comunicarse con tu servidor LibreSpeed configurado.</string>
+    <string name="about_links_title">Enlaces del proyecto</string>
+    <string name="about_source_code">Código fuente</string>
+    <string name="about_releases">Versiones</string>
+    <string name="about_report_issue">Reportar un problema</string>
+    <string name="about_license_title">Licencia</string>
+    <string name="about_license_name">Apache License 2.0</string>
+    <string name="about_ack_title">Agradecimientos</string>
+    <string name="about_ack_librespeed">Impulsado por el proyecto LibreSpeed.</string>
 </resources>
 

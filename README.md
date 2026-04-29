@@ -13,6 +13,7 @@ LibreSpeedy is a modern, lightweight Android speed test client designed specific
 - **Modern UI**: Built with Jetpack Compose and Material 3, including Dynamic Color support.
 - **High Performance**: Uses OkHttp with optimized connection pooling and parallel streams for accurate multi-gigabit testing.
 - **Privacy First**: No tracking, no analytics, and no unnecessary permissions.
+- **Built-in About Screen**: Plain in-app app/version/privacy/license/project links.
 
 ## Getting Started
 
@@ -51,6 +52,13 @@ We maintain a suite of unit tests for core logic and state management:
 ```bash
 ./gradlew test
 ```
+
+### UI Structure
+
+- `MainActivity.kt` hosts the activity/theme only.
+- `ui/screen/SpeedTestScreen.kt` contains the speed test UI.
+- `ui/about/AboutScreen.kt` contains the About screen.
+- `ui/components/MetricCard.kt` contains shared metric card UI.
 
 ## Infrastructure
 
