@@ -28,5 +28,14 @@
     <string name="test_failed">Test fehlgeschlagen</string>
     <string name="error_msg">Fehler: %1$s</string>
     <string name="test_stopped">Test angehalten</string>
+    <string name="checking_reachability">Erreichbarkeit wird überprüft…</string>
+    <string name="reachability_status">IPv4 %1$s • IPv6 %2$s</string>
+    <string name="reachability_invalid_url">Ungültiges URL-Format</string>
+    <string name="reachability_dns_failed">Domain-Name konnte nicht aufgelöst werden</string>
+    <string name="reachability_connection_timeout">Verbindungs-Timeout</string>
+    <string name="reachability_http_error">Serverfehler (HTTP %1$d)</string>
+    <string name="reachability_ssl_error">SSL/TLS-Zertifikatfehler</string>
+    <string name="reachability_connection_refused">Verbindung abgelehnt</string>
+    <string name="reachability_unknown_error">Verbindung fehlgeschlagen: %1$s</string>
 </resources>
 

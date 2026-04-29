@@ -28,5 +28,14 @@
     <string name="test_failed">Prueba fallida</string>
     <string name="error_msg">Error: %1$s</string>
     <string name="test_stopped">Prueba detenida</string>
+    <string name="checking_reachability">Verificando conectividad…</string>
+    <string name="reachability_status">IPv4 %1$s • IPv6 %2$s</string>
+    <string name="reachability_invalid_url">Formato de URL inválido</string>
+    <string name="reachability_dns_failed">No se pudo resolver el nombre de dominio</string>
+    <string name="reachability_connection_timeout">Tiempo de conexión agotado</string>
+    <string name="reachability_http_error">Error del servidor (HTTP %1$d)</string>
+    <string name="reachability_ssl_error">Error de certificado SSL/TLS</string>
+    <string name="reachability_connection_refused">Conexión rechazada</string>
+    <string name="reachability_unknown_error">Falló la conexión: %1$s</string>
 </resources>
 

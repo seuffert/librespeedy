@@ -1,0 +1,4 @@
+<resources>
+    <bool name="enable_per_stream_logging">true</bool>
+</resources>
+
