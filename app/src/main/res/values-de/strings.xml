@@ -54,5 +54,7 @@
     <string name="about_license_name">Apache License 2.0</string>
     <string name="about_ack_title">Danksagungen</string>
     <string name="about_ack_librespeed">Basiert auf dem LibreSpeed-Projekt.</string>
+    <string name="about_librespeed_github">LibreSpeed auf GitHub</string>
+    <string name="about_librespeed_logo">LibreSpeed-Logo</string>
 </resources>
 
