@@ -30,6 +30,8 @@
 - Shared networking setup belongs in `app/src/main/java/org/seuffert/net/librespeedy/di/NetworkModule.kt`; `provideOkHttpClient()` disables caching and sets 10s connect / 30s read-write timeouts.
 - UI is split into focused files under `ui/screen/`, `ui/about/`, and `ui/components/`; keep new composables in the matching package rather than growing `MainActivity.kt`.
 - `MetricCard()` in `ui/components/MetricCard.kt` is the main reusable UI primitive; its progress border is custom-drawn with `Canvas` + `PathEffect` via the private `createRoundedRectPath()` helper in the same file, not stock progress widgets.
+- The `AboutScreen` includes acknowledgments for the LibreSpeed project, including their official logo (stored locally as `librespeed_logo.png`) and a link to their GitHub.
+- Splash screen is theme-aware (Light/Dark) using the `androidx.core:core-splashscreen` API; background colors are defined in `colors.xml` and overridden in `values-night/themes.xml`.
 - User-facing copy is localized at least in `app/src/main/res/values/strings.xml`, `values-de/strings.xml`, and `values-es/strings.xml`; update all three when changing existing strings.
 
 ## Verified developer workflows
