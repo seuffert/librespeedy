@@ -1,78 +1,95 @@
 # <img src="fastlane/metadata/android/en-US/images/icon.png" width="48" height="48"> LibreSpeedy
 
-LibreSpeedy is a modern, lightweight Android speed test client designed specifically for **LibreSpeed** backends. It provides accurate measurements of download speed, upload speed, ping, and jitter, with a focus on privacy and transparency.
+LibreSpeedy is an Android client for self-hosted [LibreSpeed](https://github.com/librespeed/speedtest) servers.
+It measures ping, jitter, download, and upload with a privacy-first design and a benchmark-tuned network engine.
 
 ![Build Status](https://gitlab.com/seuffert/librespeedy/badges/main/pipeline.svg)
- [![Latest Release](https://gitlab.com/seuffert/librespeedy/-/badges/release.svg)](https://gitlab.com/seuffert/librespeedy/-/releases)
+[![Latest Release](https://gitlab.com/seuffert/librespeedy/-/badges/release.svg)](https://gitlab.com/seuffert/librespeedy/-/releases)
 ![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)
 
-## Features
+## Why LibreSpeedy
 
-- **Direct Integration**: Works with any standard LibreSpeed PHP backend.
-- **Dual Stack Support**: Separate testing for IPv4 and IPv6 connections.
-- **Modern UI**: Built with Jetpack Compose and Material 3, including Dynamic Color support.
-- **High Performance**: Uses OkHttp with optimized connection pooling and parallel streams for accurate multi-gigabit testing.
-- **Privacy First**: No tracking, no analytics, and no unnecessary permissions.
-- **Built-in About Screen**: Plain in-app app/version/privacy/license/project links.
+- Built specifically for LibreSpeed PHP backends.
+- Separate IPv4 and IPv6 test paths.
+- One-way state flow with predictable UI updates.
+- High-throughput engine based on OkHttp (HTTP/1.1, tuned dispatcher/pool settings).
+- No analytics, no tracking SDKs, and minimal permissions.
 
-## Getting Started
+## Feature Highlights
 
-### Prerequisites
+- Ping + jitter measurement.
+- Download and upload throughput tests with live metric cards.
+- Live bandwidth chart with adaptive y-axis scaling.
+- Protocol-overhead adjusted throughput display (raw + calculated values in state/tests).
+- Reachability checks for both IPv4 and IPv6 before test start.
+- Automatic test stop and re-check when Android reports real network transitions.
 
-- Android device running **Android 12 (API 31)** or higher.
-- A functional [LibreSpeed backend](https://github.com/librespeed/speedtest) URL.
+## Requirements
 
-### Installation
+- Android 12+ (API 31+).
+- A reachable LibreSpeed backend URL.
 
-1. Download the latest `.apk` or `.aab` from the [Releases](https://gitlab.com/seuffert/librespeedy/-/releases) page.
-2. Install it on your device.
-3. Enter your server URL (e.g., `https://speedtest.example.com`) and hit Start!
+LibreSpeedy accepts base URLs like:
+
+- `https://speed.example.com`
+- `https://speed.example.com/backend`
+
+The app normalizes to the expected backend path automatically.
+
+## Install
+
+Download the latest release artifact from:
+
+- [GitLab Releases](https://gitlab.com/seuffert/librespeedy/-/releases)
+
+Then install the APK on your Android device.
+
+## Quick Start
+
+1. Open the app.
+2. Enter your LibreSpeed server URL.
+3. Wait for IPv4/IPv6 reachability checks.
+4. Start an IPv4 or IPv6 test.
 
 ## Development
 
-### Building from Source
+### Toolchain
 
-LibreSpeedy is built using the latest Android toolchain.
+- `compileSdk = 36`, `targetSdk = 36`, `minSdk = 31`
+- Gradle runtime: JDK 25
+- App bytecode target: Java/Kotlin JVM 17
 
-1. Clone the repository:
-   ```bash
-   git clone https://gitlab.com/seuffert/librespeedy.git
-   ```
-2. Open the project in **Android Studio Panda (2025.3.4)** or higher.
-3. Ensure Gradle runs with **JDK 25** configured.
-4. The Android app itself still targets **Java 17 / Kotlin JVM 17** bytecode.
-5. Build the project:
-   ```bash
-   ./gradlew assembleDebug
-   ```
+### Build and Test
 
-### Running Tests
-
-We maintain a suite of unit tests for core logic and state management:
 ```bash
-./gradlew test
+./gradlew :app:assembleDebug
+./gradlew :app:testDebugUnitTest
+./gradlew :app:testDebugUnitTest :app:assembleDebug
 ```
 
-### UI Structure
+### Project Layout (High Level)
 
-- `MainActivity.kt` hosts the activity/theme only.
-- `ui/screen/SpeedTestScreen.kt` contains the speed test UI.
-- `ui/about/AboutScreen.kt` contains the About screen.
-- `ui/components/MetricCard.kt` contains shared metric card UI.
+- `app/src/main/java/org/seuffert/net/librespeedy/SpeedTestViewModel.kt`: orchestration and UI state.
+- `app/src/main/java/org/seuffert/net/librespeedy/SpeedTestEngine.kt`: networking and benchmark logic.
+- `app/src/main/java/org/seuffert/net/librespeedy/ui/screen/`: app screens.
+- `app/src/main/java/org/seuffert/net/librespeedy/ui/components/`: reusable Compose components.
 
-## Infrastructure
+## CI and Infrastructure
 
-Details about our CI/CD pipeline and custom Docker build environment can be found in the [ci/ directory](ci/README.md).
+CI runs on GitLab with a custom Android Docker image.
+See [ci/README.md](ci/README.md) for pipeline and build-image details.
 
 ## Contributing
 
-Contributions are welcome! Please feel free to submit a Merge Request. For major changes, please open an issue first to discuss what you would like to change.
+Contributions are welcome.
+
+- Open an issue for larger changes.
+- Submit a merge request with focused commits and passing tests.
 
 ## License
 
-This project is licensed under the **Apache License 2.0**. See the [LICENSE](LICENSE) file for details.
+Licensed under the Apache License 2.0. See [LICENSE](LICENSE).
 
 ## Acknowledgments
 
-- [LibreSpeed](https://github.com/librespeed/speedtest) for the excellent open-source speed test backend.
-- The Android Open Source Project for the foundation of this app.
+- [LibreSpeed](https://github.com/librespeed/speedtest)
