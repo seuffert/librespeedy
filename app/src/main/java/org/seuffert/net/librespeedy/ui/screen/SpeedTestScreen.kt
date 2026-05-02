@@ -1,5 +1,6 @@
 package org.seuffert.net.librespeedy.ui.screen
 
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,14 +45,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import org.seuffert.net.librespeedy.BandwidthSample
 import org.seuffert.net.librespeedy.R
+import org.seuffert.net.librespeedy.SpeedTestUiState
 import org.seuffert.net.librespeedy.SpeedTestViewModel
 import org.seuffert.net.librespeedy.TestPhase
 import org.seuffert.net.librespeedy.ui.components.MetricCard
 import org.seuffert.net.librespeedy.ui.components.SpeedBandwidthChart
+import org.seuffert.net.librespeedy.ui.theme.LibreSpeedyTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,6 +65,25 @@ fun SpeedTestScreen(
     onOpenAbout: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    SpeedTestScreenContent(
+        state = state,
+        onServerUrlChange = viewModel::onServerUrlChange,
+        onStartTest = viewModel::startTest,
+        onStopTest = viewModel::stopTest,
+        onOpenAbout = onOpenAbout,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SpeedTestScreenContent(
+    state: SpeedTestUiState,
+    onServerUrlChange: (String) -> Unit,
+    onStartTest: (Boolean) -> Unit,
+    onStopTest: () -> Unit,
+    onOpenAbout: () -> Unit,
+) {
     val focusManager = LocalFocusManager.current
     val isRunning = state.phase != TestPhase.IDLE && state.phase != TestPhase.DONE
 
@@ -93,7 +117,7 @@ fun SpeedTestScreen(
             ) {
                 OutlinedTextField(
                     value = state.serverUrl,
-                    onValueChange = viewModel::onServerUrlChange,
+                    onValueChange = onServerUrlChange,
                     label = { Text(stringResource(R.string.server_url)) },
                     placeholder = { Text(stringResource(R.string.server_url_placeholder)) },
                     singleLine = true,
@@ -119,7 +143,7 @@ fun SpeedTestScreen(
                     ) {
                         val stopButton = @Composable {
                             OutlinedButton(
-                                onClick = viewModel::stopTest,
+                                onClick = onStopTest,
                                 modifier = Modifier.weight(1f),
                             ) {
                                 Text(
@@ -183,7 +207,7 @@ fun SpeedTestScreen(
                             Button(
                                 onClick = {
                                     focusManager.clearFocus()
-                                    viewModel.startTest(useIpv6 = false)
+                                    onStartTest(false)
                                 },
                                 modifier = Modifier.weight(1f),
                                 enabled = state.isIpv4Reachable,
@@ -196,7 +220,7 @@ fun SpeedTestScreen(
                             Button(
                                 onClick = {
                                     focusManager.clearFocus()
-                                    viewModel.startTest(useIpv6 = true)
+                                    onStartTest(true)
                                 },
                                 modifier = Modifier.weight(1f),
                                 enabled = state.isIpv6Reachable,
@@ -331,3 +355,91 @@ fun SpeedTestScreen(
         } // end outer column
     }
 }
+
+@Preview(showBackground = true, widthDp = 411, heightDp = 891)
+@Composable
+private fun SpeedTestScreenPreview() {
+    LibreSpeedyTheme {
+        SpeedTestScreenContent(
+            state = SpeedTestUiState(
+                serverUrl = "https://speed.example.com",
+                phase = TestPhase.DONE,
+                ping = 14.7,
+                jitter = 1.9,
+                downloadMbps = 312.45,
+                uploadMbps = 94.22,
+                isIpv4Reachable = true,
+                isIpv6Reachable = true,
+                statusText = "IPv4 ✓ • IPv6 ✓",
+                preflightIpv4 = "198.51.100.7",
+                preflightIpv6 = "2001:db8::7",
+                downloadSamples = listOf(
+                    BandwidthSample(0.0f, 40.0),
+                    BandwidthSample(0.25f, 120.0),
+                    BandwidthSample(0.5f, 260.0),
+                    BandwidthSample(0.75f, 310.0),
+                    BandwidthSample(1.0f, 300.0),
+                ),
+                uploadSamples = listOf(
+                    BandwidthSample(0.0f, 12.0),
+                    BandwidthSample(0.25f, 38.0),
+                    BandwidthSample(0.5f, 71.0),
+                    BandwidthSample(0.75f, 88.0),
+                    BandwidthSample(1.0f, 94.0),
+                ),
+            ),
+            onServerUrlChange = {},
+            onStartTest = {},
+            onStopTest = {},
+            onOpenAbout = {},
+        )
+    }
+}
+
+@Preview(
+    name = "Running Dark",
+    showBackground = true,
+    widthDp = 411,
+    heightDp = 891,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+private fun SpeedTestScreenDarkRunningPreview() {
+    LibreSpeedyTheme(darkTheme = true) {
+        SpeedTestScreenContent(
+            state = SpeedTestUiState(
+                serverUrl = "https://speed.example.com",
+                phase = TestPhase.DOWNLOAD,
+                ping = 15.6,
+                jitter = 2.4,
+                downloadMbps = 186.8,
+                uploadMbps = 42.1,
+                downloadProgress = 0.46f,
+                uploadProgress = 0f,
+                selectedTestIpv6 = true,
+                isIpv4Reachable = true,
+                isIpv6Reachable = true,
+                statusText = "Download: 4 streams · 7s / 15s",
+                preflightIpv4 = "198.51.100.7",
+                preflightIpv6 = "2001:db8::7",
+                downloadSamples = listOf(
+                    BandwidthSample(0.0f, 32.0),
+                    BandwidthSample(0.12f, 88.0),
+                    BandwidthSample(0.24f, 124.0),
+                    BandwidthSample(0.36f, 173.0),
+                    BandwidthSample(0.46f, 187.0),
+                ),
+                uploadSamples = listOf(
+                    BandwidthSample(0.0f, 0.0),
+                    BandwidthSample(0.2f, 18.0),
+                    BandwidthSample(0.4f, 33.0),
+                ),
+            ),
+            onServerUrlChange = {},
+            onStartTest = {},
+            onStopTest = {},
+            onOpenAbout = {},
+        )
+    }
+}
+
