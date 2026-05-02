@@ -21,7 +21,12 @@ for apk in "$APK_DIR"/*.apk; do
         echo "Found APK: $(basename "$apk")"
         # Determine build type (debug/release) from filename
         # Handles app-debug.apk -> debug
-        BUILD_TYPE=$(basename "$apk" | sed 's/app-\(.*\).apk/\1/')
+        RAW_BUILD_TYPE=$(basename "$apk" | sed 's/app-\(.*\).apk/\1/')
+        case "$RAW_BUILD_TYPE" in
+            release*) BUILD_TYPE="release" ;;
+            debug*) BUILD_TYPE="debug" ;;
+            *) BUILD_TYPE="$RAW_BUILD_TYPE" ;;
+        esac
         NEW_NAME="${PREFIX}-v${VERSION_NAME}-${BUILD_TYPE}.apk"
         mv "$apk" "$APK_DIR/$NEW_NAME"
         echo "Renamed $(basename "$apk") to $NEW_NAME"
