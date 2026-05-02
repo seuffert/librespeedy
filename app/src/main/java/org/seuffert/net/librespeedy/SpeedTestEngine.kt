@@ -10,9 +10,9 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.Call
 import okhttp3.Dns
 import okhttp3.HttpUrl
-import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -31,8 +31,11 @@ import okhttp3.Protocol
 import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.UnknownHostException
+import java.util.Collections
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.net.ssl.SSLException
 
 private const val TAG = "LSP-Engine"
@@ -46,6 +49,7 @@ class SpeedTestException(message: String) : Exception(message)
 
 sealed class ReachabilityResult {
     object Success : ReachabilityResult()
+    data class SuccessWithIp(val ipAddress: String) : ReachabilityResult()
     data class InvalidUrl(val reason: String) : ReachabilityResult()
     object DnsResolutionFailed : ReachabilityResult()
     object ConnectionTimeout : ReachabilityResult()
@@ -98,7 +102,7 @@ class SpeedTestEngine @Inject constructor(
         const val DOWNLOAD_TEST_DURATION_SEC = 15
 
         const val UPLOAD_STREAMS_MAX = 4
-        const val UPLOAD_STREAMS_START = 4
+        const val UPLOAD_STREAMS_START = 1
         const val UPLOAD_TEST_DURATION_SEC = 15
 
         const val PING_MEASUREMENT_COUNT = 20
@@ -110,7 +114,8 @@ class SpeedTestEngine @Inject constructor(
         const val DOWNLOAD_CHUNK_SIZE_MB = 100
         const val UPLOAD_PAYLOAD_SIZE_BYTES = 20 * 1024 * 1024
         const val UPLOAD_WRITE_CHUNK_SIZE_BYTES = 64 * 1024
-        const val UPLOAD_METRIC_START_DELAY_MS = 750L
+        const val UPLOAD_WARMUP_MAX_MS = 5_000L
+        const val UPLOAD_WARMUP_SKIP_MBPS = 1.0
 
         // Estimated overhead factor for typical HTTP(s)/TCP/IP/Ethernet framing over internet.
         // Approx 1500 MTU with ~5% headers overhead (IP/TCP/TLS layers).
@@ -124,39 +129,13 @@ class SpeedTestEngine @Inject constructor(
 
     internal fun baseUrl(serverUrl: String): HttpUrl {
         Log.d(TAG, "baseUrl() parsing: $serverUrl")
+        val resolved = ServerBackendResolver.resolve(name = "Custom", rawBaseUrl = serverUrl)
+        Log.d(TAG, "baseUrl() result: ${resolved.baseUrl.redact()}")
+        return resolved.baseUrl
+    }
 
-        // Trim and normalize the URL
-        val url = serverUrl.trim().trimEnd('/')
-
-        // Try to parse as an HttpUrl (this validates the format)
-        val httpUrl = try {
-            url.toHttpUrl()
-        } catch (e: IllegalArgumentException) {
-            Log.e(TAG, "baseUrl() - Invalid URL format: $url", e)
-            throw SpeedTestException("Invalid URL format: ${e.message}")
-        }
-
-        // Validate that it's HTTP or HTTPS
-        if (httpUrl.scheme != "http" && httpUrl.scheme != "https") {
-            Log.e(TAG, "baseUrl() - Unsupported scheme: ${httpUrl.scheme}")
-            throw SpeedTestException("URL must use http:// or https:// scheme, got: ${httpUrl.scheme}")
-        }
-
-        // Check if already has /backend path
-        val path = httpUrl.encodedPath
-        val baseUrlFinal = if (path.endsWith("/backend") || path == "/backend") {
-            Log.d(TAG, "baseUrl() - URL already has /backend path")
-            httpUrl
-        } else {
-            // Add /backend to the path
-            Log.d(TAG, "baseUrl() - Adding /backend to path")
-            httpUrl.newBuilder()
-                .addPathSegment("backend")
-                .build()
-        }
-
-        Log.d(TAG, "baseUrl() result: ${baseUrlFinal.redact()}")
-        return baseUrlFinal
+    private fun resolveBackend(serverUrl: String): ResolvedServerBackend {
+        return ServerBackendResolver.resolve(name = "Custom", rawBaseUrl = serverUrl)
     }
 
     private fun requireSuccess(code: Int, url: String) {
@@ -165,21 +144,36 @@ class SpeedTestEngine @Inject constructor(
         }
     }
 
+    private fun extractIpFromReachabilityBody(body: String, expectIpv6: Boolean): String? {
+        val candidate = body.trim().lineSequence().firstOrNull()?.trim()?.removeSurrounding("\"")
+            ?.removePrefix("[")?.removeSuffix("]")
+            ?.takeIf { it.isNotBlank() }
+            ?: return null
+
+        val looksLikeIpv4 = candidate.count { it == '.' } == 3
+        val looksLikeIpv6 = candidate.contains(':')
+
+        return when {
+            expectIpv6 && looksLikeIpv6 -> candidate
+            !expectIpv6 && looksLikeIpv4 -> candidate
+            else -> null
+        }
+    }
+
     suspend fun checkReachability(serverUrl: String, expectIpv6: Boolean): ReachabilityResult = withContext(Dispatchers.IO) {
         val protocol = if (expectIpv6) "IPv6" else "IPv4"
         Log.d(TAG, "checkReachability($protocol) for: $serverUrl")
 
         // First, validate the URL format
-        val fullUrl = try {
-            baseUrl(serverUrl)
+        val backend = try {
+            resolveBackend(serverUrl)
         } catch (e: SpeedTestException) {
             Log.d(TAG, "checkReachability($protocol) -> InvalidUrl: ${e.message}")
             return@withContext ReachabilityResult.InvalidUrl(e.message ?: "Invalid URL format")
         }
 
         val clientType = getClient(expectIpv6)
-        val requestUrl = fullUrl.newBuilder()
-            .addPathSegment("empty.php")
+        val requestUrl = backend.pingUrl.newBuilder()
             .addQueryParameter("r", "warmup")
             .build()
 
@@ -191,8 +185,15 @@ class SpeedTestEngine @Inject constructor(
         return@withContext try {
             clientType.newCall(request).execute().use { response ->
                 if (response.isSuccessful) {
-                    Log.d(TAG, "checkReachability($protocol) -> Success (HTTP ${response.code})")
-                    ReachabilityResult.Success
+                    val responseBody = response.body.string()
+                    val ipAddress = extractIpFromReachabilityBody(responseBody, expectIpv6)
+                    if (ipAddress != null) {
+                        Log.d(TAG, "checkReachability($protocol) -> Success with IP $ipAddress")
+                        ReachabilityResult.SuccessWithIp(ipAddress)
+                    } else {
+                        Log.d(TAG, "checkReachability($protocol) -> Success (HTTP ${response.code})")
+                        ReachabilityResult.Success
+                    }
                 } else {
                     Log.d(TAG, "checkReachability($protocol) -> HttpError (HTTP ${response.code})")
                     ReachabilityResult.HttpError(response.code)
@@ -224,10 +225,8 @@ class SpeedTestEngine @Inject constructor(
 
     suspend fun fetchIpInfo(serverUrl: String, useIpv6: Boolean = false): IpInfo = withContext(Dispatchers.IO) {
         Log.d(TAG, "fetchIpInfo() started")
-        val baseHttpUrl = baseUrl(serverUrl)
-        val requestUrl = baseHttpUrl.newBuilder()
-            .addPathSegment("getIP.php")
-            .build()
+        val backend = resolveBackend(serverUrl)
+        val requestUrl = backend.getIpUrl
 
         val request = Request.Builder()
             .url(requestUrl)
@@ -258,12 +257,11 @@ class SpeedTestEngine @Inject constructor(
     ): Pair<Double, Double> = withContext(Dispatchers.IO) {
         Log.d(TAG, "measurePing() started - $count samples, interval=$delayMs ms")
         val activeClient = getClient(useIpv6)
-        val baseHttpUrl = baseUrl(serverUrl)
+        val backend = resolveBackend(serverUrl)
 
         // Warmup request to establish connection (TCP + TLS handshake)
         try {
-            val warmupUrl = baseHttpUrl.newBuilder()
-                .addPathSegment("empty.php")
+            val warmupUrl = backend.pingUrl.newBuilder()
                 .addQueryParameter("r", "warmup")
                 .build()
 
@@ -285,8 +283,7 @@ class SpeedTestEngine @Inject constructor(
         repeat(count) {
             if (!coroutineContext.isActive) return@withContext 0.0 to 0.0
             val start = System.nanoTime()
-            val requestUrl = baseHttpUrl.newBuilder()
-                .addPathSegment("empty.php")
+            val requestUrl = backend.pingUrl.newBuilder()
                 .addQueryParameter("r", "${System.currentTimeMillis()}")
                 .build()
 
@@ -347,7 +344,7 @@ class SpeedTestEngine @Inject constructor(
     ): Pair<Double, Double> = withContext(Dispatchers.IO) {
         Log.d(TAG, "measureDownload() started - $streams streams, ${durationSeconds}s")
         val activeClient = getClient(useIpv6)
-        val baseHttpUrl = baseUrl(serverUrl)
+        val backend = resolveBackend(serverUrl)
         val startTime = System.currentTimeMillis()
         val endTime = startTime + durationSeconds * 1000L
         val totalBytes = AtomicLong(0L)
@@ -365,8 +362,7 @@ class SpeedTestEngine @Inject constructor(
                 Log.d(TAG, "Download stream $it started (total started: ${startedStreams.get()})")
                 while (System.currentTimeMillis() < endTime && coroutineContext.isActive) {
                     try {
-                        val requestUrl = baseHttpUrl.newBuilder()
-                            .addPathSegment("garbage.php")
+                        val requestUrl = backend.downloadUrl.newBuilder()
                             .addQueryParameter("ckSize", chunkSize.toString())
                             .addQueryParameter("r", "${System.currentTimeMillis()}-$it")
                             .build()
@@ -463,55 +459,89 @@ class SpeedTestEngine @Inject constructor(
         useIpv6: Boolean = false,
         durationSeconds: Int = UPLOAD_TEST_DURATION_SEC,
         streams: Int = UPLOAD_STREAMS_MAX,
-        onProgress: (rawMbps: Double, calculatedMbps: Double, activeStreams: Int) -> Unit = { _, _, _ -> },
+        onProgress: (rawMbps: Double, calculatedMbps: Double, activeStreams: Int, measuredElapsedSeconds: Double, isWarmup: Boolean) -> Unit = { _, _, _, _, _ -> },
     ): Pair<Double, Double> = withContext(Dispatchers.IO) {
         Log.d(TAG, "measureUpload() started - $streams streams, ${durationSeconds}s")
         val activeClient = getClient(useIpv6)
-        val baseHttpUrl = baseUrl(serverUrl)
+        val backend = resolveBackend(serverUrl)
         val startTime = System.currentTimeMillis()
-        val endTime = startTime + durationSeconds * 1000L
-        val metricStartTime = minOf(endTime, startTime + UPLOAD_METRIC_START_DELAY_MS)
+        val warmupDeadline = startTime + UPLOAD_WARMUP_MAX_MS
+        val hardEndTime = warmupDeadline + durationSeconds * 1000L
         val totalBytes = AtomicLong(0L)
         val streamBytes = AtomicLongArray(streams)
         val failedStreams = AtomicInteger(0)
         val startedStreams = AtomicInteger(0)
+        val targetStreams = AtomicInteger(UPLOAD_STREAMS_START.coerceIn(1, streams))
         val payload = ByteArray(UPLOAD_PAYLOAD_SIZE_BYTES)
+        val activeCalls = Collections.newSetFromMap(ConcurrentHashMap<Call, Boolean>())
+        val deadlineReached = AtomicBoolean(false)
+
+        val deadlineCanceler = launch {
+            val remainingMs = (hardEndTime - System.currentTimeMillis()).coerceAtLeast(0L)
+            delay(remainingMs)
+            deadlineReached.set(true)
+            activeCalls.toList().forEach { it.cancel() }
+            Log.d(TAG, "Upload hard deadline reached: canceled ${activeCalls.size} active call(s)")
+        }
 
         val jobs = (1..streams).map { streamId ->
             launch {
                 val streamIndex = streamId - 1
-                val startDelay = if (streamId <= UPLOAD_STREAMS_START) 0L else (streamId - UPLOAD_STREAMS_START) * STREAM_SPAWN_DELAY_MS
-                if (startDelay > 0) delay(startDelay)
-                startedStreams.incrementAndGet()
-                Log.d(TAG, "Upload stream $streamId started (total started: ${startedStreams.get()})")
-                try {
-                    val body = TimedRepeatingRequestBody(
-                        payload = payload,
-                        mediaType = OCTET_STREAM,
-                        chunkSizeBytes = UPLOAD_WRITE_CHUNK_SIZE_BYTES,
-                        endTimeMs = endTime,
-                    ) { writtenDelta ->
-                        totalBytes.addAndGet(writtenDelta)
-                        streamBytes.addAndGet(streamIndex, writtenDelta)
+                var streamActivated = false
+                var call: Call? = null
+                while (!deadlineReached.get() && coroutineContext.isActive) {
+                    if (streamId > targetStreams.get()) {
+                        delay(25L)
+                        continue
                     }
-                    val requestUrl = baseHttpUrl.newBuilder()
-                        .addPathSegment("empty.php")
-                        .addQueryParameter("r", "${System.currentTimeMillis()}-$streamId")
-                        .build()
+                    if (!streamActivated) {
+                        streamActivated = true
+                        startedStreams.incrementAndGet()
+                        Log.d(TAG, "Upload stream $streamId activated (active target: ${targetStreams.get()})")
+                    }
+                    try {
+                        val body = TimedRepeatingRequestBody(
+                            payload = payload,
+                            mediaType = OCTET_STREAM,
+                            chunkSizeBytes = UPLOAD_WRITE_CHUNK_SIZE_BYTES,
+                            endTimeMs = hardEndTime,
+                            shouldStop = { deadlineReached.get() },
+                        ) { writtenDelta ->
+                            totalBytes.addAndGet(writtenDelta)
+                            streamBytes.addAndGet(streamIndex, writtenDelta)
+                        }
+                        val requestUrl = backend.uploadUrl.newBuilder()
+                            .addQueryParameter("r", "${System.currentTimeMillis()}-$streamId")
+                            .build()
 
-                    val request = Request.Builder()
-                        .url(requestUrl)
-                        .header("Connection", "keep-alive")
-                        .post(body)
-                        .build()
-                    activeClient.newCall(request).execute().use { response ->
-                        requireSuccess(response.code, "empty.php")
+                        val request = Request.Builder()
+                            .url(requestUrl)
+                            .header("Connection", "keep-alive")
+                            .post(body)
+                            .build()
+
+                        call = activeClient.newCall(request)
+                        activeCalls.add(call)
+
+                        // Bound each call to remaining hard window as a safety net.
+                        val callTimeoutMs = (hardEndTime - System.currentTimeMillis()).coerceAtLeast(1L) + 250L
+                        call.timeout().timeout(callTimeoutMs, TimeUnit.MILLISECONDS)
+
+                        call.execute().use { response ->
+                            requireSuccess(response.code, "empty.php")
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        if (deadlineReached.get()) {
+                            return@launch
+                        }
+                        Log.d(TAG, "Upload stream $streamId failed: ${e.message}")
+                        failedStreams.incrementAndGet()
+                        return@launch
+                    } finally {
+                        call?.let { activeCalls.remove(it) }
                     }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.d(TAG, "Upload stream $streamId failed: ${e.message}")
-                    failedStreams.incrementAndGet()
                 }
             }
         }
@@ -521,32 +551,57 @@ class SpeedTestEngine @Inject constructor(
         val previousStreamBytes = LongArray(streams)
         var metricBaselineCaptured = false
         var metricStartBytes = 0L
+        var metricStartTime = 0L
+        var metricEndTime = 0L
         val reporter = launch {
-            while (coroutineContext.isActive && System.currentTimeMillis() < endTime) {
+            while (coroutineContext.isActive && System.currentTimeMillis() < hardEndTime && !deadlineReached.get()) {
                 if (failedStreams.get() >= streams) {
                     break
                 }
                 val active = startedStreams.get() - failedStreams.get()
                 val nowMs = System.currentTimeMillis()
-                if (!metricBaselineCaptured && nowMs >= metricStartTime) {
-                    metricBaselineCaptured = true
-                    metricStartBytes = totalBytes.get()
-                    previousReportTimeMs = nowMs
-                    previousTotalBytes = metricStartBytes
-                    for (streamIndex in 0 until streams) {
-                        previousStreamBytes[streamIndex] = streamBytes.get(streamIndex)
+                val intervalSeconds = (nowMs - previousReportTimeMs).coerceAtLeast(1L) / 1000.0
+                val totalBytesNow = totalBytes.get()
+                val intervalTotalMbps = ((totalBytesNow - previousTotalBytes).coerceAtLeast(0L) * 8.0) / (intervalSeconds * 1_000_000)
+
+                if (!metricBaselineCaptured) {
+                    val warmupReachedFloor = intervalTotalMbps > UPLOAD_WARMUP_SKIP_MBPS
+                    val warmupTimedOut = nowMs >= warmupDeadline
+                    if (warmupReachedFloor || warmupTimedOut) {
+                        metricBaselineCaptured = true
+                        metricStartTime = nowMs
+                        metricEndTime = metricStartTime + durationSeconds * 1000L
+                        metricStartBytes = totalBytesNow
+                        for (streamIndex in 0 until streams) {
+                            previousStreamBytes[streamIndex] = streamBytes.get(streamIndex)
+                        }
+                        Log.d(TAG, "Upload measurement baseline captured (${if (warmupReachedFloor) "warmup skipped" else "warmup timeout"}, elapsed=${nowMs - startTime}ms)")
                     }
-                    Log.d(TAG, "Upload measurement baseline captured after warmup (${nowMs - startTime} ms)")
                 }
 
-                val elapsed = (nowMs - metricStartTime) / 1000.0
-                if (metricBaselineCaptured && elapsed > 0) {
-                    val totalBytesNow = totalBytes.get()
+                // Adaptive upload ramp: double stream count only when every active stream has positive interval throughput.
+                if (active > 0 && targetStreams.get() < streams) {
+                    var activeWithData = 0
+                    for (streamIndex in 0 until streams) {
+                        val streamBytesNow = streamBytes.get(streamIndex)
+                        val streamDeltaBytes = (streamBytesNow - previousStreamBytes[streamIndex]).coerceAtLeast(0L)
+                        if (streamIndex < targetStreams.get() && streamDeltaBytes > 0L) {
+                            activeWithData++
+                        }
+                    }
+                    if (activeWithData >= targetStreams.get()) {
+                        val nextTarget = (targetStreams.get() * 2).coerceAtMost(streams)
+                        if (targetStreams.getAndSet(nextTarget) != nextTarget) {
+                            Log.d(TAG, "Upload ramp-up: all ${activeWithData} active streams produced traffic, increasing target streams to $nextTarget")
+                        }
+                    }
+                }
+
+                val measuredElapsed = if (metricBaselineCaptured) (nowMs - metricStartTime).coerceAtLeast(0L) / 1000.0 else 0.0
+                if (metricBaselineCaptured && measuredElapsed > 0) {
                     val measuredTotalBytes = (totalBytesNow - metricStartBytes).coerceAtLeast(0L)
-                    val rawMbps = (measuredTotalBytes * 8.0) / (elapsed * 1_000_000)
+                    val rawMbps = (measuredTotalBytes * 8.0) / (measuredElapsed * 1_000_000)
                     if (perStreamLoggingEnabled) {
-                        val intervalSeconds = (nowMs - previousReportTimeMs).coerceAtLeast(1L) / 1000.0
-                        val intervalTotalMbps = ((totalBytesNow - previousTotalBytes).coerceAtLeast(0L) * 8.0) / (intervalSeconds * 1_000_000)
                         val perStreamStatus = buildString {
                             for (streamIndex in 0 until streams) {
                                 val streamBytesNow = streamBytes.get(streamIndex)
@@ -560,21 +615,29 @@ class SpeedTestEngine @Inject constructor(
                             }
                         }
                         Log.d(TAG, "Upload bandwidth: total=${String.format("%.2f", rawMbps)} Mbps, intervalTotal=${String.format("%.2f", intervalTotalMbps)} Mbps, perStream=[$perStreamStatus]")
-                        previousReportTimeMs = nowMs
-                        previousTotalBytes = totalBytesNow
-                        for (streamIndex in 0 until streams) {
-                            previousStreamBytes[streamIndex] = streamBytes.get(streamIndex)
-                        }
                     }
-                    onProgress(rawMbps, rawMbps * PROTOCOL_OVERHEAD_FACTOR, active)
+                    onProgress(rawMbps, rawMbps * PROTOCOL_OVERHEAD_FACTOR, active, measuredElapsed, false)
                 } else {
-                    onProgress(0.0, 0.0, active)
+                    onProgress(0.0, 0.0, active, 0.0, true)
+                }
+
+                previousReportTimeMs = nowMs
+                previousTotalBytes = totalBytesNow
+                for (streamIndex in 0 until streams) {
+                    previousStreamBytes[streamIndex] = streamBytes.get(streamIndex)
+                }
+
+                if (metricBaselineCaptured && nowMs >= metricEndTime) {
+                    deadlineReached.set(true)
+                    activeCalls.toList().forEach { it.cancel() }
+                    break
                 }
                 delay(PROGRESS_UPDATE_INTERVAL_MS)
             }
         }
 
         jobs.joinAll()
+        deadlineCanceler.cancel()
         reporter.cancel()
 
         if (failedStreams.get() >= streams && totalBytes.get() == 0L) {
@@ -582,8 +645,16 @@ class SpeedTestEngine @Inject constructor(
             throw SpeedTestException("Upload failed: all streams encountered errors")
         }
 
-        val effectiveEndTime = maxOf(metricStartTime, minOf(System.currentTimeMillis(), endTime))
-        val elapsed = (effectiveEndTime - metricStartTime) / 1000.0
+        if (!metricBaselineCaptured) {
+            metricStartTime = minOf(System.currentTimeMillis(), hardEndTime)
+            metricStartBytes = totalBytes.get()
+        }
+        val effectiveEndTime = if (metricBaselineCaptured && metricEndTime > 0L) {
+            minOf(System.currentTimeMillis(), metricEndTime)
+        } else {
+            minOf(System.currentTimeMillis(), hardEndTime)
+        }
+        val elapsed = (effectiveEndTime - metricStartTime).coerceAtLeast(0L) / 1000.0
         val measuredTotalBytes = (totalBytes.get() - metricStartBytes).coerceAtLeast(0L)
         val rawMbps = if (elapsed > 0) (measuredTotalBytes * 8.0) / (elapsed * 1_000_000) else 0.0
         Log.d(TAG, "measureUpload() complete: ${String.format("%.2f", rawMbps)} Mbps (raw), ${String.format("%.2f", rawMbps * PROTOCOL_OVERHEAD_FACTOR)} Mbps (calc)")
@@ -596,6 +667,7 @@ private class TimedRepeatingRequestBody(
     private val mediaType: MediaType,
     private val chunkSizeBytes: Int,
     private val endTimeMs: Long,
+    private val shouldStop: () -> Boolean,
     private val onBytesWritten: (Long) -> Unit,
 ) : RequestBody() {
     override fun contentType(): MediaType = mediaType
@@ -604,7 +676,7 @@ private class TimedRepeatingRequestBody(
 
     override fun writeTo(sink: BufferedSink) {
         var offset = 0
-        while (System.currentTimeMillis() < endTimeMs) {
+        while (System.currentTimeMillis() < endTimeMs && !shouldStop() && !Thread.currentThread().isInterrupted) {
             if (offset >= payload.size) offset = 0
             val bytesToWrite = minOf(chunkSizeBytes, payload.size - offset)
             sink.write(payload, offset, bytesToWrite)
@@ -615,4 +687,3 @@ private class TimedRepeatingRequestBody(
         sink.flush()
     }
 }
-

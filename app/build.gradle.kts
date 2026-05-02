@@ -16,8 +16,8 @@ android {
         // noinspection OldTargetApi
         targetSdk = 36
         // also change in fastlane metadata
-        versionCode = 202
-        versionName = "0.2.2"
+        versionCode = 204
+        versionName = "0.2.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

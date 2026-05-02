@@ -1,9 +1,11 @@
 package org.seuffert.net.librespeedy
 
 import android.app.Application
+import android.net.ConnectivityManager
 import android.content.SharedPreferences
 import android.util.Log
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -12,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -42,6 +45,7 @@ class SpeedTestViewModelTest {
 
         Dispatchers.setMain(testDispatcher)
         every { application.getSharedPreferences(any(), any()) } returns sharedPrefs
+        every { application.getSystemService(ConnectivityManager::class.java) } returns null
         every { sharedPrefs.edit() } returns prefsEditor
         every { sharedPrefs.getString("server_url", "") } returns ""
         // Mock all getString calls to return deterministic values
@@ -86,14 +90,15 @@ class SpeedTestViewModelTest {
     @Test
     fun `stopTest should reset phase to IDLE`() = runTest {
         val viewModel = SpeedTestViewModel(application, engine)
-        
+
         // Mocking strings for stopTest
         every { application.getString(R.string.test_stopped) } returns "Stopped"
 
         viewModel.stopTest()
-        
+
         assertEquals(TestPhase.IDLE, viewModel.state.value.phase)
         assertEquals("Stopped", viewModel.state.value.statusText)
+        assertEquals(null, viewModel.state.value.selectedTestIpv6)
     }
 
     @Test
@@ -153,5 +158,103 @@ class SpeedTestViewModelTest {
         assertFalse(viewModel.state.value.isIpv6Reachable)
         // And the status should contain something (error message)
         assertFalse(viewModel.state.value.statusText.isBlank())
+    }
+
+    @Test
+    fun `startTest should collect bandwidth samples for chart`() = runTest {
+        val url = "https://server.com"
+        coEvery { engine.checkReachability(url, false) } returns ReachabilityResult.Success
+        coEvery { engine.checkReachability(url, true) } returns ReachabilityResult.Success
+        coEvery { engine.fetchIpInfo(url, false) } returns IpInfo(ip = "1.1.1.1", isp = "Test ISP")
+        coEvery { engine.measurePing(url, false, any(), any(), any()) } coAnswers {
+            val onUpdate = arg<(Double, Double, Int, Int) -> Unit>(4)
+            onUpdate(12.0, 1.2, 20, 20)
+            12.0 to 1.2
+        }
+        coEvery { engine.measureDownload(url, false, any(), any(), any()) } coAnswers {
+            val onProgress = arg<(Double, Double, Int) -> Unit>(4)
+            onProgress(50.0, 52.5, 8)
+            onProgress(60.0, 63.0, 8)
+            60.0 to 63.0
+        }
+        coEvery { engine.measureUpload(url, false, any(), any(), any()) } coAnswers {
+            val onProgress = arg<(Double, Double, Int, Double, Boolean) -> Unit>(4)
+            onProgress(0.0, 0.0, 1, 0.0, true)
+            onProgress(20.0, 21.0, 2, 2.0, false)
+            onProgress(30.0, 31.5, 4, 5.0, false)
+            30.0 to 31.5
+        }
+
+        val viewModel = SpeedTestViewModel(application, engine)
+        viewModel.onServerUrlChange(url)
+        advanceUntilIdle()
+
+        viewModel.startTest(useIpv6 = false)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.downloadSamples.isNotEmpty())
+        assertTrue(viewModel.state.value.uploadSamples.isNotEmpty())
+        assertEquals(TestPhase.DONE, viewModel.state.value.phase)
+    }
+
+    @Test
+    fun `onServerUrlChange should populate ip info from reachability ips`() = runTest {
+        val viewModel = SpeedTestViewModel(application, engine)
+        val url = "https://server.com"
+
+        coEvery { engine.checkReachability(url, false) } returns ReachabilityResult.SuccessWithIp("198.51.100.7")
+        coEvery { engine.checkReachability(url, true) } returns ReachabilityResult.SuccessWithIp("2001:db8::7")
+
+        viewModel.onServerUrlChange(url)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.isIpv4Reachable)
+        assertTrue(viewModel.state.value.isIpv6Reachable)
+        assertEquals("198.51.100.7", viewModel.state.value.preflightIpv4)
+        assertEquals("2001:db8::7", viewModel.state.value.preflightIpv6)
+    }
+
+    @Test
+    fun `onServerUrlChange should fallback to fetchIpInfo for preflight ips`() = runTest {
+        val viewModel = SpeedTestViewModel(application, engine)
+        val url = "https://server.com"
+
+        coEvery { engine.checkReachability(url, false) } returns ReachabilityResult.Success
+        coEvery { engine.checkReachability(url, true) } returns ReachabilityResult.Success
+        coEvery { engine.fetchIpInfo(url, false) } returns IpInfo(ip = "203.0.113.9")
+        coEvery { engine.fetchIpInfo(url, true) } returns IpInfo(ip = "2001:db8::9")
+
+        viewModel.onServerUrlChange(url)
+        advanceUntilIdle()
+
+        assertEquals("203.0.113.9", viewModel.state.value.preflightIpv4)
+        assertEquals("2001:db8::9", viewModel.state.value.preflightIpv6)
+    }
+
+    @Test
+    fun `onSystemNetworkChanged should show status and trigger debounced recheck`() = runTest {
+        val viewModel = SpeedTestViewModel(application, engine)
+        val url = "https://server.com"
+
+        every { application.getString(R.string.network_changed_rechecking) } returns "Network changed"
+        coEvery { engine.checkReachability(url, false) } returns ReachabilityResult.Success
+        coEvery { engine.checkReachability(url, true) } returns ReachabilityResult.Success
+
+        viewModel.onServerUrlChange(url)
+        advanceUntilIdle()
+
+        viewModel.onSystemNetworkChanged()
+
+        // Immediately after event, user sees network-change message.
+        assertEquals("Network changed", viewModel.state.value.statusText)
+
+        // Recheck should still be debounced.
+        advanceTimeBy(999)
+        coVerify(exactly = 1) { engine.checkReachability(url, false) }
+        coVerify(exactly = 1) { engine.checkReachability(url, true) }
+
+        advanceUntilIdle()
+        coVerify(exactly = 2) { engine.checkReachability(url, false) }
+        coVerify(exactly = 2) { engine.checkReachability(url, true) }
     }
 }

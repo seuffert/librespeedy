@@ -7,14 +7,20 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.spyk
+import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Timeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.system.measureTimeMillis
 
 class SpeedTestEngineTest {
 
@@ -84,5 +90,38 @@ class SpeedTestEngineTest {
         val result = spiedEngine.fetchIpInfo("https://server.com")
         assertEquals("1.2.3.4", result.ip)
         assertEquals("My ISP", result.isp)
+    }
+
+    @Test
+    fun `measureUpload should cancel active call by hard deadline when throughput never leaves warmup`() = runTest {
+        val mockCall = mockk<Call>()
+        val canceled = AtomicBoolean(false)
+        val timeout = Timeout()
+        val spiedEngine = spyk(engine, recordPrivateCalls = true)
+
+        every { spiedEngine["getClient"](any<Boolean>()) } returns mockClient
+        every { mockClient.newCall(any()) } returns mockCall
+        every { mockCall.timeout() } returns timeout
+        every { mockCall.cancel() } answers { canceled.set(true) }
+        every { mockCall.isCanceled() } answers { canceled.get() }
+        every { mockCall.execute() } answers {
+            while (!canceled.get()) {
+                Thread.sleep(25)
+            }
+            throw IOException("Canceled")
+        }
+
+        val elapsedMs = measureTimeMillis {
+            val (raw, calculated) = spiedEngine.measureUpload(
+                serverUrl = "https://server.com",
+                durationSeconds = 1,
+                streams = 1,
+            )
+            assertEquals(0.0, raw, 0.0)
+            assertEquals(0.0, calculated, 0.0)
+        }
+
+        verify(atLeast = 1) { mockCall.cancel() }
+        assertTrue("Upload should stop within warmup plus measured duration window", elapsedMs < 10_000)
     }
 }

@@ -13,6 +13,13 @@
     <string name="download">Download</string>
     <string name="upload">Upload</string>
     <string name="ip_information">IP Information</string>
+    <string name="ip_information_ipv4">IPv4: %1$s</string>
+    <string name="ip_information_ipv6">IPv6: %1$s</string>
+    <string name="bandwidth_chart_title">Bandwidth over time</string>
+    <string name="download_axis_label">Download max: %1$.1f Mbps</string>
+    <string name="upload_axis_label">Upload max: %1$.1f Mbps</string>
+    <string name="chart_x_axis_start">0%%</string>
+    <string name="chart_x_axis_end">100%%</string>
     <string name="error_enter_url">Please enter a server URL</string>
     <string name="fetching_ip">Fetching IP information…</string>
     <string name="ip_fetch_failed">IP Fetch failed: %1$s</string>
@@ -36,6 +43,7 @@
     <string name="reachability_ssl_error">SSL/TLS certificate error</string>
     <string name="reachability_connection_refused">Connection refused</string>
     <string name="reachability_unknown_error">Connection failed: %1$s</string>
+    <string name="network_changed_rechecking">Network changed. Re-checking server reachability…</string>
     <string name="about_title">About</string>
     <string name="about_back">Back</string>
     <string name="about_description">A privacy-focused Android client for LibreSpeed backends.</string>
@@ -55,4 +63,6 @@
     <string name="about_ack_librespeed">Powered by the LibreSpeed project.</string>
     <string name="about_librespeed_github">LibreSpeed on GitHub</string>
     <string name="about_librespeed_logo">LibreSpeed Logo</string>
+    <string name="stop_ipv4_test">Stop IPv4 test</string>
+    <string name="stop_ipv6_test">Stop IPv6 test</string>
 </resources>
