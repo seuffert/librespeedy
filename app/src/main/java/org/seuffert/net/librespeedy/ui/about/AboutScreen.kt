@@ -145,6 +145,7 @@ fun AboutScreen(onBack: () -> Unit) {
             AboutSection(title = stringResource(R.string.about_license_title)) {
                 AboutLinkRow(
                     label = stringResource(R.string.about_license_name),
+                    leadingIconRes = R.drawable.apache_oakleaf_logo,
                     onClick = { uriHandler.openUri("https://www.apache.org/licenses/LICENSE-2.0") },
                 )
             }
