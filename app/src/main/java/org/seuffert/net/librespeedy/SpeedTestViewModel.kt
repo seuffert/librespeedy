@@ -2,6 +2,9 @@ package org.seuffert.net.librespeedy
 
 import android.app.Application
 import android.content.Context
+import android.annotation.SuppressLint
+import android.net.ConnectivityManager
+import android.net.Network
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -20,6 +23,11 @@ private const val TAG = "LSP-ViewModel"
 
 enum class TestPhase { IDLE, PING, DOWNLOAD, UPLOAD, DONE }
 
+data class BandwidthSample(
+    val progress: Float,
+    val mbps: Double,
+)
+
 data class SpeedTestUiState(
     val serverUrl: String = "",
     val phase: TestPhase = TestPhase.IDLE,
@@ -32,11 +40,16 @@ data class SpeedTestUiState(
     val downloadProgress: Float = 0f,
     val uploadProgress: Float = 0f,
     val ipInfo: IpInfo? = null,
+    val preflightIpv4: String? = null,
+    val preflightIpv6: String? = null,
+    val selectedTestIpv6: Boolean? = null,
     val error: String? = null,
     val statusText: String = "",
     val isIpv4Reachable: Boolean = false,
     val isIpv6Reachable: Boolean = false,
     val checkingReachability: Boolean = false,
+    val downloadSamples: List<BandwidthSample> = emptyList(),
+    val uploadSamples: List<BandwidthSample> = emptyList(),
 )
 
 @HiltViewModel
@@ -53,8 +66,28 @@ class SpeedTestViewModel @Inject constructor(
 
     private var testJob: Job? = null
     private var reachabilityJob: Job? = null
+    private val connectivityManager = application.getSystemService(ConnectivityManager::class.java)
+    private var ignoreFirstNetworkCallback = true
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            Log.d(
+                TAG,
+                "Network callback: onAvailable(network=${network.idTag()}, active=${connectivityManager?.activeNetwork.idTag()}, phase=${_state.value.phase})",
+            )
+            handleSystemNetworkCallback(event = "onAvailable", network = network)
+        }
+
+        override fun onLost(network: Network) {
+            Log.d(
+                TAG,
+                "Network callback: onLost(network=${network.idTag()}, active=${connectivityManager?.activeNetwork.idTag()}, phase=${_state.value.phase})",
+            )
+            handleSystemNetworkCallback(event = "onLost", network = network)
+        }
+    }
 
     init {
+        registerNetworkCallback()
         checkServerUrl()
     }
 
@@ -63,6 +96,7 @@ class SpeedTestViewModel @Inject constructor(
         private const val DOWNLOAD_STREAMS = 8
         private const val UPLOAD_STREAMS = 4
         private const val REACHABILITY_DEBOUNCE_MS = 1_000L
+        private const val CHART_MAX_SAMPLES = 120
     }
 
     fun onServerUrlChange(url: String) {
@@ -72,20 +106,60 @@ class SpeedTestViewModel @Inject constructor(
         checkServerUrl()
     }
 
-    private fun checkServerUrl() {
+    fun onSystemNetworkChanged() {
+        val wasRunning = _state.value.phase != TestPhase.IDLE && _state.value.phase != TestPhase.DONE
+        Log.d(TAG, "onSystemNetworkChanged(): wasRunning=$wasRunning, phase=${_state.value.phase}")
+        if (wasRunning) {
+            Log.d(TAG, "onSystemNetworkChanged(): canceling active test job due to network transition")
+            testJob?.cancel()
+            _state.update {
+                it.copy(
+                    phase = TestPhase.IDLE,
+                    selectedTestIpv6 = null,
+                    statusText = getApplication<Application>().getString(R.string.network_changed_rechecking),
+                )
+            }
+        }
+        Log.d(TAG, "onSystemNetworkChanged(): scheduling debounced reachability re-check")
+        checkServerUrl(fromNetworkChange = true)
+    }
+
+    private fun checkServerUrl(fromNetworkChange: Boolean = false) {
         val url = _state.value.serverUrl.trim()
-        Log.d(TAG, "checkServerUrl() called with: '$url'")
+        Log.d(TAG, "checkServerUrl(fromNetworkChange=$fromNetworkChange) called with: '$url'")
         if (url.isBlank()) {
             Log.d(TAG, "URL is blank, disabling reachability")
-            _state.update { it.copy(isIpv4Reachable = false, isIpv6Reachable = false, checkingReachability = false, statusText = "") }
+            _state.update {
+                it.copy(
+                    isIpv4Reachable = false,
+                    isIpv6Reachable = false,
+                    checkingReachability = false,
+                    statusText = "",
+                    ipInfo = null,
+                    preflightIpv4 = null,
+                    preflightIpv6 = null,
+                    selectedTestIpv6 = null,
+                )
+            }
             return
         }
         // Cancel any pending check and immediately disable the start buttons
         // without showing the spinner — the spinner only appears during the actual
         // network probes so it never flickers while the user is still typing.
         reachabilityJob?.cancel()
-        Log.d(TAG, "Cancelled previous reachability job, starting debounce...")
-        _state.update { it.copy(isIpv4Reachable = false, isIpv6Reachable = false, checkingReachability = false, statusText = "") }
+        Log.d(TAG, "Cancelled previous reachability job, starting debounce (${REACHABILITY_DEBOUNCE_MS}ms)")
+        _state.update {
+            it.copy(
+                isIpv4Reachable = false,
+                isIpv6Reachable = false,
+                checkingReachability = false,
+                statusText = if (fromNetworkChange) getApplication<Application>().getString(R.string.network_changed_rechecking) else "",
+                ipInfo = null,
+                preflightIpv4 = null,
+                preflightIpv6 = null,
+                selectedTestIpv6 = null,
+            )
+        }
         reachabilityJob = viewModelScope.launch {
             try {
                 delay(REACHABILITY_DEBOUNCE_MS) // wait until the user stops typing
@@ -96,9 +170,31 @@ class SpeedTestViewModel @Inject constructor(
                 val v6Result = engine.checkReachability(url, true)
                 Log.d(TAG, "IPv6 reachability result: $v6Result")
 
-                val v4Reachable = v4Result is ReachabilityResult.Success
-                val v6Reachable = v6Result is ReachabilityResult.Success
+                val v4Reachable = v4Result is ReachabilityResult.Success || v4Result is ReachabilityResult.SuccessWithIp
+                val v6Reachable = v6Result is ReachabilityResult.Success || v6Result is ReachabilityResult.SuccessWithIp
                 Log.d(TAG, "Reachability check complete: IPv4=$v4Reachable, IPv6=$v6Reachable")
+
+                var v4Ip = (v4Result as? ReachabilityResult.SuccessWithIp)?.ipAddress
+                var v6Ip = (v6Result as? ReachabilityResult.SuccessWithIp)?.ipAddress
+
+                // Fallback: some empty.php deployments don't return the client IP in reachability body.
+                // In that case, fetch protocol-specific IPs via getIP.php so the pre-test tile can be shown.
+                if (v4Reachable && v4Ip.isNullOrBlank()) {
+                    v4Ip = try {
+                        engine.fetchIpInfo(url, useIpv6 = false).ip.takeIf { it.isNotBlank() }
+                    } catch (e: Exception) {
+                        Log.d(TAG, "IPv4 preflight IP fallback failed: ${e.message}")
+                        null
+                    }
+                }
+                if (v6Reachable && v6Ip.isNullOrBlank()) {
+                    v6Ip = try {
+                        engine.fetchIpInfo(url, useIpv6 = true).ip.takeIf { it.isNotBlank() }
+                    } catch (e: Exception) {
+                        Log.d(TAG, "IPv6 preflight IP fallback failed: ${e.message}")
+                        null
+                    }
+                }
 
                 // Determine status text based on results
                 val statusText = when {
@@ -121,14 +217,61 @@ class SpeedTestViewModel @Inject constructor(
                     }
                 }
 
-                _state.update { it.copy(isIpv4Reachable = v4Reachable, isIpv6Reachable = v6Reachable, checkingReachability = false, statusText = statusText) }
+                _state.update {
+                    it.copy(
+                        isIpv4Reachable = v4Reachable,
+                        isIpv6Reachable = v6Reachable,
+                        checkingReachability = false,
+                        statusText = statusText,
+                        preflightIpv4 = v4Ip,
+                        preflightIpv6 = v6Ip,
+                    )
+                }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 Log.d(TAG, "Reachability check cancelled")
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Unexpected error during reachability check", e)
-                _state.update { it.copy(isIpv4Reachable = false, isIpv6Reachable = false, checkingReachability = false, statusText = "") }
+                _state.update {
+                    it.copy(
+                        isIpv4Reachable = false,
+                        isIpv6Reachable = false,
+                        checkingReachability = false,
+                        statusText = "",
+                        ipInfo = null,
+                        preflightIpv4 = null,
+                        preflightIpv6 = null,
+                        selectedTestIpv6 = null,
+                    )
+                }
             }
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun registerNetworkCallback() {
+        val cm = connectivityManager ?: return
+        try {
+            cm.registerDefaultNetworkCallback(networkCallback)
+            Log.d(TAG, "Network callback registered: default network monitoring enabled")
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to register network callback: ${e.message}")
+        }
+    }
+
+    private fun handleSystemNetworkCallback(event: String, network: Network) {
+        Log.d(
+            TAG,
+            "handleSystemNetworkCallback(event=$event, network=${network.idTag()}, active=${connectivityManager?.activeNetwork.idTag()}, ignoreFirst=$ignoreFirstNetworkCallback)",
+        )
+        if (ignoreFirstNetworkCallback) {
+            ignoreFirstNetworkCallback = false
+            Log.d(TAG, "handleSystemNetworkCallback(): ignoring first callback after registration")
+            return
+        }
+        viewModelScope.launch {
+            Log.d(TAG, "handleSystemNetworkCallback(): dispatching onSystemNetworkChanged()")
+            onSystemNetworkChanged()
         }
     }
 
@@ -163,7 +306,7 @@ class SpeedTestViewModel @Inject constructor(
                 Log.d(TAG, "Error: ${result.reason}")
                 app.getString(R.string.reachability_unknown_error, result.reason)
             }
-            ReachabilityResult.Success -> "" // Should not happen in this context
+            ReachabilityResult.Success, is ReachabilityResult.SuccessWithIp -> "" // Should not happen in this context
         }
     }
 
@@ -185,6 +328,9 @@ class SpeedTestViewModel @Inject constructor(
                 rawUploadMbps = 0.0, uploadMbps = 0.0,
                 downloadProgress = 0f, uploadProgress = 0f,
                 ipInfo = null, error = null, statusText = "",
+                selectedTestIpv6 = useIpv6,
+                downloadSamples = emptyList(),
+                uploadSamples = emptyList(),
             )
         }
 
@@ -228,7 +374,14 @@ class SpeedTestViewModel @Inject constructor(
                 }
                 val dlParams = engine.measureDownload(url, useIpv6 = useIpv6, durationSeconds = (TEST_DURATION_MS / 1000).toInt(), streams = DOWNLOAD_STREAMS) { rawMbps, calcMbps, active ->
                     activeDlStreams = active
-                    _state.update { it.copy(rawDownloadMbps = rawMbps, downloadMbps = calcMbps) }
+                    val progress = ((System.currentTimeMillis() - dlStart).toFloat() / TEST_DURATION_MS).coerceIn(0f, 1f)
+                    _state.update {
+                        it.copy(
+                            rawDownloadMbps = rawMbps,
+                            downloadMbps = calcMbps,
+                            downloadSamples = appendChartSample(it.downloadSamples, BandwidthSample(progress, calcMbps)),
+                        )
+                    }
                 }
                 dlProgressJob.cancel()
                 Log.d(TAG, "Download complete: raw=${String.format("%.2f", dlParams.first)} Mbps, calc=${String.format("%.2f", dlParams.second)} Mbps")
@@ -237,21 +390,28 @@ class SpeedTestViewModel @Inject constructor(
                 // Upload
                 Log.d(TAG, "Starting upload test ($UPLOAD_STREAMS streams, ${TEST_DURATION_MS / 1000}s)...")
                 _state.update { it.copy(phase = TestPhase.UPLOAD, uploadProgress = 0f, statusText = getApplication<Application>().getString(R.string.upload_info, UPLOAD_STREAMS, TEST_DURATION_MS / 1000)) }
-                val ulStart = System.currentTimeMillis()
                 var activeUlStreams = UPLOAD_STREAMS
-                val ulProgressJob = launch {
-                    while (true) {
-                        val p = ((System.currentTimeMillis() - ulStart).toFloat() / TEST_DURATION_MS).coerceIn(0f, 1f)
-                        val elapsed = (System.currentTimeMillis() - ulStart) / 1000
-                        _state.update { it.copy(uploadProgress = p, statusText = getApplication<Application>().getString(R.string.upload_progress, activeUlStreams, elapsed, TEST_DURATION_MS / 1000)) }
-                        delay(200L)
+                val ulParams = engine.measureUpload(url, useIpv6 = useIpv6, durationSeconds = (TEST_DURATION_MS / 1000).toInt(), streams = UPLOAD_STREAMS) { rawMbps, calcMbps, active, measuredElapsedSeconds, isWarmup ->
+                    activeUlStreams = active
+                    val progress = (measuredElapsedSeconds / (TEST_DURATION_MS / 1000.0)).toFloat().coerceIn(0f, 1f)
+                    val elapsedSeconds = measuredElapsedSeconds.toInt()
+                    _state.update {
+                        if (isWarmup) {
+                            it.copy(
+                                uploadProgress = 0f,
+                                statusText = getApplication<Application>().getString(R.string.warming_up),
+                            )
+                        } else {
+                            it.copy(
+                                rawUploadMbps = rawMbps,
+                                uploadMbps = calcMbps,
+                                uploadProgress = progress,
+                                statusText = getApplication<Application>().getString(R.string.upload_progress, activeUlStreams, elapsedSeconds, TEST_DURATION_MS / 1000),
+                                uploadSamples = appendChartSample(it.uploadSamples, BandwidthSample(progress, calcMbps)),
+                            )
+                        }
                     }
                 }
-                val ulParams = engine.measureUpload(url, useIpv6 = useIpv6, durationSeconds = (TEST_DURATION_MS / 1000).toInt(), streams = UPLOAD_STREAMS) { rawMbps, calcMbps, active ->
-                    activeUlStreams = active
-                    _state.update { it.copy(rawUploadMbps = rawMbps, uploadMbps = calcMbps) }
-                }
-                ulProgressJob.cancel()
                 Log.d(TAG, "Upload complete: raw=${String.format("%.2f", ulParams.first)} Mbps, calc=${String.format("%.2f", ulParams.second)} Mbps")
                 _state.update { it.copy(rawUploadMbps = ulParams.first, uploadMbps = ulParams.second, uploadProgress = 1f, phase = TestPhase.DONE, statusText = getApplication<Application>().getString(R.string.test_complete)) }
                 Log.d(TAG, "✓ Test completed successfully")
@@ -270,6 +430,35 @@ class SpeedTestViewModel @Inject constructor(
     fun stopTest() {
         Log.d(TAG, "stopTest() called")
         testJob?.cancel()
-        _state.update { it.copy(phase = TestPhase.IDLE, statusText = getApplication<Application>().getString(R.string.test_stopped)) }
+        _state.update {
+            it.copy(
+                phase = TestPhase.IDLE,
+                selectedTestIpv6 = null,
+                statusText = getApplication<Application>().getString(R.string.test_stopped),
+            )
+        }
+    }
+
+    override fun onCleared() {
+        connectivityManager?.let { cm ->
+            try {
+                cm.unregisterNetworkCallback(networkCallback)
+                Log.d(TAG, "Network callback unregistered")
+            } catch (_: Exception) {
+                // Ignore: callback may already be unregistered.
+                Log.d(TAG, "Network callback unregister skipped (already unregistered)")
+            }
+        }
+        super.onCleared()
+    }
+
+    private fun Network?.idTag(): String = this?.toString() ?: "none"
+
+    private fun appendChartSample(
+        samples: List<BandwidthSample>,
+        sample: BandwidthSample,
+    ): List<BandwidthSample> {
+        val updated = samples + sample
+        return if (updated.size <= CHART_MAX_SAMPLES) updated else updated.takeLast(CHART_MAX_SAMPLES)
     }
 }
