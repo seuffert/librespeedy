@@ -1,4 +1,4 @@
-package org.seuffert.net.librespeedy.di
+package org.seuffert.librespeedy.di
 
 import dagger.Module
 import dagger.Provides

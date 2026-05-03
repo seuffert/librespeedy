@@ -1,4 +1,4 @@
-package org.seuffert.net.librespeedy.ui.screen
+package org.seuffert.librespeedy.ui.screen
 
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
@@ -49,14 +49,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import org.seuffert.net.librespeedy.BandwidthSample
-import org.seuffert.net.librespeedy.R
-import org.seuffert.net.librespeedy.SpeedTestUiState
-import org.seuffert.net.librespeedy.SpeedTestViewModel
-import org.seuffert.net.librespeedy.TestPhase
-import org.seuffert.net.librespeedy.ui.components.MetricCard
-import org.seuffert.net.librespeedy.ui.components.SpeedBandwidthChart
-import org.seuffert.net.librespeedy.ui.theme.LibreSpeedyTheme
+import org.seuffert.librespeedy.BandwidthSample
+import org.seuffert.librespeedy.R
+import org.seuffert.librespeedy.SpeedTestUiState
+import org.seuffert.librespeedy.SpeedTestViewModel
+import org.seuffert.librespeedy.TestPhase
+import org.seuffert.librespeedy.ui.components.MetricCard
+import org.seuffert.librespeedy.ui.components.SpeedBandwidthChart
+import org.seuffert.librespeedy.ui.theme.LibreSpeedyTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

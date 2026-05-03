@@ -1,4 +1,4 @@
-package org.seuffert.net.librespeedy.ui.theme
+package org.seuffert.librespeedy.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

@@ -1,4 +1,4 @@
-package org.seuffert.net.librespeedy.ui.components
+package org.seuffert.librespeedy.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
@@ -22,7 +22,7 @@ import androidx.core.graphics.withSave
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.seuffert.net.librespeedy.BandwidthSample
+import org.seuffert.librespeedy.BandwidthSample
 import java.util.Locale
 
 @Composable

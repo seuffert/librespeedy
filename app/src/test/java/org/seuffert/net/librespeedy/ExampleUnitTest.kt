@@ -1,4 +1,4 @@
-package org.seuffert.net.librespeedy
+package org.seuffert.librespeedy
 
 import org.junit.Test
 

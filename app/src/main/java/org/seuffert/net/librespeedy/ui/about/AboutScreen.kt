@@ -1,4 +1,4 @@
-package org.seuffert.net.librespeedy.ui.about
+package org.seuffert.librespeedy.ui.about
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
@@ -42,8 +42,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import org.seuffert.net.librespeedy.R
-import org.seuffert.net.librespeedy.ui.theme.LibreSpeedyTheme
+import org.seuffert.librespeedy.R
+import org.seuffert.librespeedy.ui.theme.LibreSpeedyTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

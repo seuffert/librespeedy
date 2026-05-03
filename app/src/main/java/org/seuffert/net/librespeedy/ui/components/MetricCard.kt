@@ -1,4 +1,4 @@
-package org.seuffert.net.librespeedy.ui.components
+package org.seuffert.librespeedy.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween

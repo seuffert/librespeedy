@@ -1,4 +1,4 @@
-package org.seuffert.net.librespeedy
+package org.seuffert.librespeedy
 
 import android.content.Context
 import android.util.Log

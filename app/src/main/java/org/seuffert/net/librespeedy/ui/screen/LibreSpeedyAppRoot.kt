@@ -1,11 +1,11 @@
-package org.seuffert.net.librespeedy.ui.screen
+package org.seuffert.librespeedy.ui.screen
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import org.seuffert.net.librespeedy.ui.about.AboutScreen
+import org.seuffert.librespeedy.ui.about.AboutScreen
 
 @Composable
 fun LibreSpeedyAppRoot() {

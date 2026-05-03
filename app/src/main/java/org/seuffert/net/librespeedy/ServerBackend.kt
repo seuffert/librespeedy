@@ -1,4 +1,4 @@
-package org.seuffert.net.librespeedy
+package org.seuffert.librespeedy
 
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl

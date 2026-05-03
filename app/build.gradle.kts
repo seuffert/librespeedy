@@ -16,12 +16,12 @@ val keystoreProperties = Properties().apply {
 }
 
 android {
-    namespace = "org.seuffert.net.librespeedy"
+    namespace = "org.seuffert.librespeedy"
     // noinspection GradleDependency
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "org.seuffert.net.librespeedy"
+        applicationId = "org.seuffert.librespeedy"
         minSdk = 31
         // noinspection OldTargetApi
         targetSdk = 36
