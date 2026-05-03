@@ -58,12 +58,9 @@ verify_and_build:
           if [[ -n "$KEYSTORE_BASE64" ]]; then
             echo "Setting up release signing keystore..."
             echo "$KEYSTORE_BASE64" | base64 -d > /tmp/release.jks
-            cat > keystore.properties <<EOF
-storeFile=/tmp/release.jks
-storePassword=${KEYSTORE_STORE_PASSWORD}
-keyAlias=${KEYSTORE_KEY_ALIAS}
-keyPassword=${KEYSTORE_KEY_PASSWORD}
-EOF
+            printf 'storeFile=/tmp/release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+              "$KEYSTORE_STORE_PASSWORD" "$KEYSTORE_KEY_ALIAS" "$KEYSTORE_KEY_PASSWORD" \
+              > keystore.properties
             echo "Keystore written to keystore.properties."
           else
             echo "WARNING: KEYSTORE_BASE64 not set — release APK will be unsigned."
