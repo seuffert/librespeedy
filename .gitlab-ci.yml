@@ -4,8 +4,8 @@ image: $CI_REGISTRY_IMAGE/android-build-base:jdk-25-api-36
 # Workflow rules to save CI minutes on GitLab Free Tier
 workflow:
   rules:
-    # 1. Always run for tags (Releases)
-    - if: $CI_COMMIT_TAG
+    # 1. Run for release tags only (v*)
+    - if: '$CI_COMMIT_TAG =~ /^v.*/'
     # 2. Always run for the main branch
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     # 3. Always run for Merge Requests
@@ -52,8 +52,13 @@ verify_and_build:
     - ./gradlew lintDebug testDebugUnitTest
     # Only build APKs on main or tags to save CI minutes on feature branches
     - |
-      if [[ "$CI_COMMIT_BRANCH" == "$CI_DEFAULT_BRANCH" || -n "$CI_COMMIT_TAG" ]]; then
-        if [[ -n "$CI_COMMIT_TAG" ]]; then
+      is_release_tag=false
+      if [[ -n "$CI_COMMIT_TAG" && "$CI_COMMIT_TAG" =~ ^v.*$ ]]; then
+        is_release_tag=true
+      fi
+
+      if [[ "$CI_COMMIT_BRANCH" == "$CI_DEFAULT_BRANCH" || "$is_release_tag" == "true" ]]; then
+        if [[ "$is_release_tag" == "true" ]]; then
           # Set up release signing keystore from CI/CD variables if available
           if [[ -n "$KEYSTORE_BASE64" ]]; then
             echo "Setting up release signing keystore..."
@@ -75,12 +80,12 @@ verify_and_build:
         chmod +x ci/package-apk.sh
         ./ci/package-apk.sh app/build/outputs/apk/debug LibreSpeedy
 
-        if [[ -n "$CI_COMMIT_TAG" ]]; then
+        if [[ "$is_release_tag" == "true" ]]; then
           ./ci/package-apk.sh app/build/outputs/apk/release LibreSpeedy
         fi
         
         # If we are on a tag, also upload to the Package Registry
-        if [[ -n "$CI_COMMIT_TAG" ]]; then
+        if [[ "$is_release_tag" == "true" ]]; then
           VERSION=$(grep "VERSION_NAME=" build.env | cut -d'=' -f2 | tr -d '\r')
           echo "Debug: Contents of app/build/outputs/apk/debug/"
           ls -lh app/build/outputs/apk/debug/
@@ -148,4 +153,4 @@ gitlab_release:
         - name: '${RELEASE_APK_FILENAME}'
           url: '${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/librespeedy/${VERSION_NAME}/${RELEASE_APK_FILENAME}'
   rules:
-    - if: $CI_COMMIT_TAG
+    - if: '$CI_COMMIT_TAG =~ /^v.*/'
