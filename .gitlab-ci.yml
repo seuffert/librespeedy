@@ -54,6 +54,20 @@ verify_and_build:
     - |
       if [[ "$CI_COMMIT_BRANCH" == "$CI_DEFAULT_BRANCH" || -n "$CI_COMMIT_TAG" ]]; then
         if [[ -n "$CI_COMMIT_TAG" ]]; then
+          # Set up release signing keystore from CI/CD variables if available
+          if [[ -n "$KEYSTORE_BASE64" ]]; then
+            echo "Setting up release signing keystore..."
+            echo "$KEYSTORE_BASE64" | base64 -d > /tmp/release.jks
+            cat > keystore.properties <<EOF
+storeFile=/tmp/release.jks
+storePassword=${KEYSTORE_STORE_PASSWORD}
+keyAlias=${KEYSTORE_KEY_ALIAS}
+keyPassword=${KEYSTORE_KEY_PASSWORD}
+EOF
+            echo "Keystore written to keystore.properties."
+          else
+            echo "WARNING: KEYSTORE_BASE64 not set — release APK will be unsigned."
+          fi
           echo "Building debug + release APKs for tag..."
           ./gradlew assembleDebug assembleRelease
         else
@@ -98,6 +112,9 @@ verify_and_build:
             curl --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file "$apk" "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/librespeedy/${VERSION}/${FILENAME}"
           done
           shopt -u nullglob
+
+          # Clean up signing secrets from runner filesystem
+          rm -f /tmp/release.jks keystore.properties
         fi
       else
         echo "Skipping APK build for feature branch (Lint & Tests only)."
