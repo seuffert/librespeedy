@@ -127,17 +127,17 @@ fun AboutScreen(onBack: () -> Unit) {
                 AboutLinkRow(
                     label = stringResource(R.string.about_source_code),
                     leadingIconRes = R.drawable.ic_gitlab_logo,
-                    onClick = { uriHandler.openUri("https://gitlab.com/seuffert/librespeedy") },
+                    onClick = { uriHandler.openUri("https://gitlab.com/olidroid/librespeedy") },
                 )
                 AboutLinkRow(
                     label = stringResource(R.string.about_releases),
                     leadingIconRes = R.drawable.ic_gitlab_logo,
-                    onClick = { uriHandler.openUri("https://gitlab.com/seuffert/librespeedy/-/releases") },
+                    onClick = { uriHandler.openUri("https://gitlab.com/olidroid/librespeedy/-/releases") },
                 )
                 AboutLinkRow(
                     label = stringResource(R.string.about_report_issue),
                     leadingIconRes = R.drawable.ic_gitlab_logo,
-                    onClick = { uriHandler.openUri("https://gitlab.com/seuffert/librespeedy/-/issues") },
+                    onClick = { uriHandler.openUri("https://gitlab.com/olidroid/librespeedy/-/issues") },
                 )
             }
 

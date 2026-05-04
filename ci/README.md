@@ -20,7 +20,7 @@ If you need to update the build environment (e.g., to upgrade the Android SDK, B
 
 1. **Build the image**:
    ```bash
-   docker build -t registry.gitlab.com/seuffert/librespeedy/android-build-base:jdk-25-api-36 ci/build-env/
+   docker build -t registry.gitlab.com/olidroid/librespeedy/android-build-base:jdk-25-api-36 ci/build-env/
    ```
 
 2. **Login to GitLab Registry**:
@@ -30,7 +30,7 @@ If you need to update the build environment (e.g., to upgrade the Android SDK, B
 
 3. **Push the image**:
    ```bash
-   docker push registry.gitlab.com/seuffert/librespeedy/android-build-base:jdk-25-api-36
+   docker push registry.gitlab.com/olidroid/librespeedy/android-build-base:jdk-25-api-36
    ```
 
 ## Packaging Script

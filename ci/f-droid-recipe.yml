@@ -5,8 +5,8 @@ Categories:
   - Internet
   - System
 License: Apache-2.0
-SourceCode: https://gitlab.com/seuffert/librespeedy
-IssueTracker: https://gitlab.com/seuffert/librespeedy/-/issues
+SourceCode: https://gitlab.com/olidroid/librespeedy
+IssueTracker: https://gitlab.com/olidroid/librespeedy/-/issues
 
 Summary: A modern, private speed test client for LibreSpeed backends.
 Description: |-
@@ -22,7 +22,7 @@ Description: |-
     * Privacy Focused: No analytics, no tracking, and no unnecessary permissions.
 
 RepoType: git
-Repo: https://gitlab.com/seuffert/librespeedy
+Repo: https://gitlab.com/olidroid/librespeedy
 
 Builds:
   - versionName: 0.2.0

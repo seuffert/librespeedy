@@ -3,8 +3,8 @@
 LibreSpeedy is an Android client for self-hosted [LibreSpeed](https://github.com/librespeed/speedtest) servers.
 It measures ping, jitter, download, and upload with a privacy-first design and a benchmark-tuned network engine.
 
-![Build Status](https://gitlab.com/seuffert/librespeedy/badges/main/pipeline.svg)
-[![Latest Release](https://gitlab.com/seuffert/librespeedy/-/badges/release.svg)](https://gitlab.com/seuffert/librespeedy/-/releases)
+![Build Status](https://gitlab.com/olidroid/librespeedy/badges/main/pipeline.svg)
+[![Latest Release](https://gitlab.com/olidroid/librespeedy/-/badges/release.svg)](https://gitlab.com/olidroid/librespeedy/-/releases)
 ![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)
 
 ## Why LibreSpeedy
@@ -40,7 +40,7 @@ The app normalizes to the expected backend path automatically.
 
 Download the latest release artifact from:
 
-- [GitLab Releases](https://gitlab.com/seuffert/librespeedy/-/releases)
+- [GitLab Releases](https://gitlab.com/olidroid/librespeedy/-/releases)
 
 Then install the APK on your Android device.
 
