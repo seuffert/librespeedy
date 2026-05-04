@@ -55,9 +55,10 @@
     <string name="about_privacy_title">Privacidad</string>
     <string name="about_privacy_body">Sin seguimiento, sin analíticas y sin permisos innecesarios. La app solo usa acceso de red para comunicarse con tu servidor LibreSpeed configurado.</string>
     <string name="about_links_title">Enlaces del proyecto</string>
-    <string name="about_source_code">Código fuente</string>
+    <string name="about_source_code">Código fuente</string>
     <string name="about_releases">Versiones</string>
     <string name="about_report_issue">Reportar un problema</string>
+    <string name="about_google_play">Google Play Store</string>
     <string name="about_license_title">Licencia</string>
     <string name="about_license_name">Apache License 2.0</string>
     <string name="about_ack_title">Agradecimientos</string>

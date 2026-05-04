@@ -57,6 +57,7 @@
     <string name="about_source_code">Source code</string>
     <string name="about_releases">Releases</string>
     <string name="about_report_issue">Report an issue</string>
+    <string name="about_google_play">Google Play Store</string>
     <string name="about_license_title">License</string>
     <string name="about_license_name">Apache License 2.0</string>
     <string name="about_ack_title">Acknowledgments</string>

@@ -38,7 +38,11 @@ The app normalizes to the expected backend path automatically.
 
 ## Install
 
-Download the latest release artifact from:
+[<img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="60">](https://play.google.com/store/apps/details?id=org.seuffert.librespeedy)
+
+> **Note:** The app is currently in the testing phase on Google Play. You may need to join the testing programme to install it.
+
+You can also download the latest release APK directly from:
 
 - [GitLab Releases](https://gitlab.com/olidroid/librespeedy/-/releases)
 

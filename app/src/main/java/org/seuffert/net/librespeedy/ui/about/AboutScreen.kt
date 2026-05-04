@@ -139,6 +139,11 @@ fun AboutScreen(onBack: () -> Unit) {
                     leadingIconRes = R.drawable.ic_gitlab_logo,
                     onClick = { uriHandler.openUri("https://gitlab.com/olidroid/librespeedy/-/issues") },
                 )
+                AboutLinkRow(
+                    label = stringResource(R.string.about_google_play),
+                    leadingIconRes = R.drawable.play_logo,
+                    onClick = { uriHandler.openUri("https://play.google.com/store/apps/details?id=org.seuffert.librespeedy") },
+                )
             }
 
             Spacer(Modifier.height(sectionSpacing))
