@@ -68,7 +68,6 @@ Then install the APK on your Android device.
 ```bash
 ./gradlew :app:assembleDebug
 ./gradlew :app:testDebugUnitTest
-./gradlew :app:testDebugUnitTest :app:assembleDebug
 ```
 
 ### Project Layout (High Level)
@@ -97,3 +96,4 @@ Licensed under the Apache License 2.0. See [LICENSE](LICENSE).
 ## Acknowledgments
 
 - [LibreSpeed](https://github.com/librespeed/speedtest)
+- This project is supported by GitLab through the [GitLab for Open Source Program](https://about.gitlab.com/solutions/open-source/).

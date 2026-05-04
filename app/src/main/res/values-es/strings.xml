@@ -63,6 +63,8 @@
     <string name="about_license_name">Apache License 2.0</string>
     <string name="about_ack_title">Agradecimientos</string>
     <string name="about_ack_librespeed">Impulsado por el proyecto LibreSpeed.</string>
+    <string name="about_ack_gitlab">Apoyado por GitLab a traves del programa GitLab for Open Source.</string>
+    <string name="about_gitlab_oss_program">GitLab for Open Source Program</string>
     <string name="about_librespeed_github">LibreSpeed en GitHub</string>
     <string name="about_librespeed_logo">Logo de LibreSpeed</string>
     <string name="stop_ipv4_test">Detener prueba IPv4</string>
