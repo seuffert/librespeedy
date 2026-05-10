@@ -1,3 +1,5 @@
+@file:Suppress("unused") // DnsResolver and its SAM method are used via Hilt injection
+                         // and implicit SAM conversion; the IDE can't trace either.
 package org.seuffert.librespeedy
 
 /**
@@ -17,9 +19,9 @@ fun interface DnsResolver {
      * **This call is blocking** and must only be invoked from a thread/coroutine
      * context that allows blocking I/O (e.g. [kotlinx.coroutines.Dispatchers.IO]).
      *
-     * @return `true` if one or more addresses were resolved successfully,
+     * @return `true` if at least one address was resolved successfully,
      *   `false` on any failure (NXDOMAIN, network error, timeout, …).
      */
+    @Suppress("unused") // called through the injected instance in PublicServerListLoader
     fun lookup(hostname: String): Boolean
 }
-

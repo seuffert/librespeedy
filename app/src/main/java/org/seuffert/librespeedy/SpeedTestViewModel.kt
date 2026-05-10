@@ -134,6 +134,7 @@ class SpeedTestViewModel @Inject constructor(
      * at a time; a second tap while loading is a no-op (the button is disabled in
      * the UI, but the guard here makes the VM safe regardless).
      */
+    @Suppress("unused") // called via viewModel::loadPublicServerList in SpeedTestScreen
     fun loadPublicServerList() {
         if (_state.value.isLoadingPublicList) return
         serverListJob?.cancel()

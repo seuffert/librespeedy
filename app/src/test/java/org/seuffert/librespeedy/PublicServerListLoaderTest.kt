@@ -12,11 +12,11 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Unit tests for [PublicServerListLoader.parseServerList].
+ * Unit tests for [PublicServerListLoader].
  *
  * Network-level behaviour (OkHttp, the Mutex, Dispatchers.IO) is not exercised
- * here; those concerns are integration-test territory. [parseServerList] is
- * `internal` and synchronous, so we test it directly with sample JSON payloads.
+ * here; those concerns are integration-test territory. The internal methods
+ * parseServerList, filterByDns, and probeLatency are tested directly.
  */
 class PublicServerListLoaderTest {
 
