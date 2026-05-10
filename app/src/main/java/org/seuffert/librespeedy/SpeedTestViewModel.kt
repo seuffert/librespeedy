@@ -133,16 +133,21 @@ class SpeedTestViewModel @Inject constructor(
     /**
      * Called when the user picks a server from the public server-selection sheet.
      *
-     * Fills the URL field with [server]'s raw base URL, persists it to
-     * SharedPreferences, records [server] as the active selection (used by the UI
-     * to display the server name below the field), closes the sheet, and triggers
-     * a reachability re-check against the new URL.
+     * Fills the URL field with [server]'s raw base URL, records [server] as the
+     * active selection (displayed as the server name in the transformed text field),
+     * closes the sheet, and triggers a reachability re-check against the new URL.
+     *
+     * **Not persisted to SharedPreferences.**  The public server list is fetched
+     * fresh on every load, so there is nothing to restore on next launch.  Persisting
+     * the raw URL would cause the field to appear as a plain manual URL entry on
+     * restart (confusing), and the full [ResolvedServerBackend] cannot be reconstructed
+     * from the URL alone without re-fetching the list.
      */
     fun onPublicServerSelected(server: ResolvedServerBackend) {
         Log.d(
             TAG,
             "onPublicServerSelected(): id=${server.id}, name='${server.name}', " +
-                "url=${server.rawBaseUrl}, resolvedIp=${server.resolvedIp}",
+                "url=${server.rawBaseUrl}, resolvedIp=${server.resolvedIp} (not persisted)",
         )
         _state.update {
             it.copy(
@@ -151,7 +156,7 @@ class SpeedTestViewModel @Inject constructor(
                 isServerListSheetOpen = false,
             )
         }
-        prefs.edit { putString("server_url", server.rawBaseUrl) }
+        // Intentionally no prefs write here — see KDoc above.
         checkServerUrl()
     }
 

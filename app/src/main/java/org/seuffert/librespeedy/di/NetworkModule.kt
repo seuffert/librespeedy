@@ -56,8 +56,20 @@ object NetworkModule {
      *
      * A separate client is used instead of the shared benchmark client so that
      * the tight timeouts do not interfere with ongoing speed tests or the server
-     * list fetch.  Probes are fire-and-forget GET requests to `empty.php`; the
-     * response body is discarded immediately.
+     * list fetch.
+     *
+     * Each probe follows a two-request pattern:
+     * 1. **Warmup** — an unmetered GET that establishes the TCP + TLS connection
+     *    and parks it in OkHttp's connection pool.  Errors are silently swallowed;
+     *    the measurement request runs regardless.
+     * 2. **Measurement** — a second GET on the warm keep-alive socket, timed from
+     *    the moment the request is dispatched to the last byte of the response.
+     *    This reflects pure application-layer RTT, comparable to the values
+     *    reported by [org.seuffert.librespeedy.SpeedTestEngine.measurePing].
+     *
+     * Without the warmup, the probe would measure TCP + TLS handshake overhead
+     * (typically 3–4 RTTs for HTTPS), producing values 3–4× higher than the
+     * in-test ping and making server ranking misleading.
      */
     @Provides
     @Singleton
@@ -70,9 +82,20 @@ object NetworkModule {
         return Pinger { urlString ->
             try {
                 val request = Request.Builder().url(urlString).build()
+
+                // Step 1: warmup — establishes TCP + TLS; result discarded.
+                try {
+                    client.newCall(request).execute().use { it.body.string() }
+                } catch (_: Exception) {
+                    // If the warmup fails the connection may still be available
+                    // for the measurement attempt; proceed regardless.
+                }
+
+                // Step 2: measurement on the warm keep-alive connection.
                 val startNs = System.nanoTime()
                 client.newCall(request).execute().use { response ->
                     if (response.isSuccessful) {
+                        response.body.string() // consume to release connection back to pool
                         (System.nanoTime() - startNs) / 1_000_000L
                     } else {
                         null

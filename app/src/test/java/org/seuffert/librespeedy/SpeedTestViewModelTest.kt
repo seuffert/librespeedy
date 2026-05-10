@@ -321,6 +321,11 @@ class SpeedTestViewModelTest {
         // Reachability check must have been triggered with the pre-resolved backend.
         coVerify { engine.checkReachability(url, false, any()) }
         assertTrue(viewModel.state.value.isIpv4Reachable)
+
+        // Public server selection must NOT be persisted to SharedPreferences.
+        // On next launch the list would be gone, causing the URL to appear as a
+        // plain manual entry with no associated ResolvedServerBackend.
+        verify(exactly = 0) { prefsEditor.putString("server_url", url) }
     }
 
     @Test
