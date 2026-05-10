@@ -147,6 +147,8 @@ For transparency toward users and app stores:
 - the app does not collect personal data for sale or marketing,
 - the app only communicates with the user-configured speed test server to provide the requested measurement functionality.
 
+**AI-assisted development:** Portions of this app were developed with AI coding assistance. The AI tooling operated within the developer's local IDE during development and did not process any end-user data. No user data collected or processed by this app is shared with any AI system at runtime.
+
 ### 14. Changes to this Privacy Policy
 
 This Privacy Policy may be updated if the app's functionality or legal requirements change. The current version should be published together with the app listing and, where applicable, inside the app or the project website/repository.
@@ -295,6 +297,8 @@ Zur Transparenz gegenüber Nutzern und App-Stores gilt:
 - die App erstellt keine Benutzerkonten,
 - die App erhebt keine personenbezogenen Daten zum Verkauf oder für Marketingzwecke,
 - die App kommuniziert ausschließlich mit dem vom Nutzer konfigurierten Speedtest-Server, um die gewünschte Messfunktion bereitzustellen.
+
+**KI-unterstützte Entwicklung:** Teile dieser App wurden mit KI-Unterstützung entwickelt. Das KI-Tool wurde ausschließlich lokal in der Entwicklungsumgebung des Entwicklers eingesetzt und verarbeitet keine Nutzerdaten. Nutzerdaten, die von dieser App erfasst oder verarbeitet werden, werden zu keiner Zeit an ein KI-System weitergegeben.
 
 ### 14. Änderungen dieser Datenschutzerklärung
 

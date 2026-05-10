@@ -199,6 +199,15 @@ fun AboutScreen(onBack: () -> Unit) {
                 )
             }
 
+            Spacer(Modifier.height(sectionSpacing))
+            AboutSection(title = stringResource(R.string.about_ack_ai_section_title)) {
+                Text(
+                    text = stringResource(R.string.about_ack_ai),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
             Spacer(Modifier.height(24.dp))
         }
     }

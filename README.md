@@ -6,6 +6,7 @@ It measures ping, jitter, download, and upload with a privacy-first design and a
 ![Build Status](https://gitlab.com/olidroid/librespeedy/badges/main/pipeline.svg)
 [![Latest Release](https://gitlab.com/olidroid/librespeedy/-/badges/release.svg)](https://gitlab.com/olidroid/librespeedy/-/releases)
 ![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)
+![AI-Assisted Development](https://img.shields.io/badge/AI--assisted-development-blueviolet)
 
 ## Why LibreSpeedy
 
@@ -57,6 +58,8 @@ Then install the APK on your Android device.
 
 ## Development
 
+This project was developed with AI coding assistance. All AI-generated code was reviewed and integrated by human contributors. See [CONTRIBUTORS.md](CONTRIBUTORS.md) for details.
+
 ### Toolchain
 
 - `compileSdk = 36`, `targetSdk = 36`, `minSdk = 31`
@@ -97,3 +100,4 @@ Licensed under the Apache License 2.0. See [LICENSE](LICENSE).
 
 - [LibreSpeed](https://github.com/librespeed/speedtest)
 - This project is supported by GitLab through the [GitLab for Open Source Program](https://about.gitlab.com/solutions/open-source/).
+- Developed with AI coding assistance. All AI-generated code was reviewed by human contributors.
