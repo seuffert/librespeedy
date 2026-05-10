@@ -265,7 +265,7 @@ class SpeedTestViewModelTest {
 
     /**
      * Helper that builds a minimal [ResolvedServerBackend] via the resolver so
-     * concrete URL fields are populated (avoids manual construction of [HttpUrl]).
+     * concrete URL fields are populated (avoids manual construction of HttpUrl).
      */
     private fun makeServer(name: String, id: Int, pingMs: Long?) =
         ServerBackendResolver.resolve(
