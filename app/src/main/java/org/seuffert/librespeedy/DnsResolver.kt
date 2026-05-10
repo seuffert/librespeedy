@@ -6,7 +6,8 @@ package org.seuffert.librespeedy
  * Keeping this as a `fun interface` makes it trivial to replace with a fake in
  * unit tests without spinning up a real network.
  *
- * The production implementation is provided by [di.NetworkModule] and delegates
+ * The production implementation is provided by
+ * [org.seuffert.librespeedy.di.NetworkModule] and delegates
  * to [java.net.InetAddress].
  */
 fun interface DnsResolver {

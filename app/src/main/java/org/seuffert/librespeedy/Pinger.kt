@@ -7,7 +7,8 @@ package org.seuffert.librespeedy
  * Keeping this as a `fun interface` makes it trivial to replace with a fake in
  * unit tests — no mocking framework required.
  *
- * The production implementation is provided by [di.NetworkModule] and performs
+ * The production implementation is provided by
+ * [org.seuffert.librespeedy.di.NetworkModule] and performs
  * a real HTTP GET with short timeouts.
  */
 fun interface Pinger {

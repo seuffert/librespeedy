@@ -2,7 +2,6 @@ package org.seuffert.librespeedy
 
 import android.util.Log
 import io.mockk.every
-import io.mockk.mockk
 import io.mockk.mockkStatic
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
@@ -334,7 +333,7 @@ class PublicServerListLoaderTest {
         val servers = loader.parseServerList(
             serverJson(server = "https://good.example.com/backend"),
         )
-        val filtered = loaderWithDns(DnsResolver { true }).filterByDns(servers)
+        val filtered = loaderWithDns { true }.filterByDns(servers)
         assertEquals(1, filtered.size)
     }
 
@@ -343,7 +342,7 @@ class PublicServerListLoaderTest {
         val servers = loader.parseServerList(
             serverJson(server = "https://dead.example.com/backend"),
         )
-        val filtered = loaderWithDns(DnsResolver { false }).filterByDns(servers)
+        val filtered = loaderWithDns { false }.filterByDns(servers)
         assertTrue(filtered.isEmpty())
     }
 
@@ -380,9 +379,8 @@ class PublicServerListLoaderTest {
         assertEquals(2, servers.size)
 
         // Only "alive.example.com" resolves.
-        val filtered = loaderWithDns(
-            DnsResolver { hostname -> hostname == "alive.example.com" }
-        ).filterByDns(servers)
+        val filtered = loaderWithDns { hostname -> hostname == "alive.example.com" }
+            .filterByDns(servers)
 
         assertEquals(1, filtered.size)
         assertEquals("Alive", filtered[0].name)
@@ -410,7 +408,7 @@ class PublicServerListLoaderTest {
         val servers = loader.parseServerList(json)
         val progressEvents = mutableListOf<Pair<Int, Int>>()
 
-        loaderWithDns(DnsResolver { true }).filterByDns(servers) { checked, total ->
+        loaderWithDns { true }.filterByDns(servers) { checked, total ->
             progressEvents += checked to total
         }
 
@@ -423,7 +421,7 @@ class PublicServerListLoaderTest {
 
     @Test
     fun `filterByDns returns empty list when given empty input`() = runTest {
-        val filtered = loaderWithDns(DnsResolver { true }).filterByDns(emptyList())
+        val filtered = loaderWithDns { true }.filterByDns(emptyList())
         assertTrue(filtered.isEmpty())
     }
 
