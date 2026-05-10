@@ -1,6 +1,7 @@
 package org.seuffert.librespeedy.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +12,10 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Path
@@ -20,9 +25,11 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.withSave
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.seuffert.librespeedy.BandwidthSample
+import org.seuffert.librespeedy.R
 import java.util.Locale
 
 @Composable
@@ -40,8 +47,14 @@ fun SpeedBandwidthChart(
     val downloadMax = scaleCeilingMbps(downloadSamples.maxOfOrNull { it.mbps } ?: 0.0)
     val uploadMax = scaleCeilingMbps(uploadSamples.maxOfOrNull { it.mbps } ?: 0.0)
 
+    var syncUploadToDownload by rememberSaveable { mutableStateOf(false) }
+    val effectiveUploadMax = if (syncUploadToDownload) downloadMax else uploadMax
+
+    val uploadBaseLabel = stringResource(R.string.upload)
+    val uploadAxisLabel = if (syncUploadToDownload) "$uploadBaseLabel ↔" else uploadBaseLabel
+
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().clickable { syncUploadToDownload = !syncUploadToDownload },
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -107,7 +120,7 @@ fun SpeedBandwidthChart(
                         withSave {
                             translate(rightLabelCenterX, rightLabelCenterY)
                             rotate(-90f)
-                            drawText("Upload", 0f, labelSizePx / 3f, paint)
+                            drawText(uploadAxisLabel, 0f, labelSizePx / 3f, paint)
                         }
                     }
 
@@ -132,7 +145,7 @@ fun SpeedBandwidthChart(
                     }
 
                     drawSeries(downloadSamples, downloadMax, downloadColor)
-                    drawSeries(uploadSamples, uploadMax, uploadColor, pathEffect = dotEffect)
+                    drawSeries(uploadSamples, effectiveUploadMax, uploadColor, pathEffect = dotEffect)
                 }
 
                 Text(
@@ -142,9 +155,9 @@ fun SpeedBandwidthChart(
                     modifier = Modifier.align(Alignment.TopStart),
                 )
                 Text(
-                    text = String.format(Locale.ROOT, "%.0f", uploadMax),
+                    text = String.format(Locale.ROOT, "%.0f", effectiveUploadMax),
                     style = MaterialTheme.typography.labelSmall,
-                    color = uploadColor,
+                    color = if (syncUploadToDownload) MaterialTheme.colorScheme.primary else uploadColor,
                     modifier = Modifier.align(Alignment.TopEnd),
                 )
             }
