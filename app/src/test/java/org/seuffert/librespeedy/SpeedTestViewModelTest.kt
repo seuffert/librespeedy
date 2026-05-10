@@ -178,10 +178,10 @@ class SpeedTestViewModelTest {
             60.0 to 63.0
         }
         coEvery { engine.measureUpload(url, false, any(), any(), any()) } coAnswers {
-            val onProgress = arg<(Double, Double, Int, Double, Boolean) -> Unit>(4)
-            onProgress(0.0, 0.0, 1, 0.0, true)
-            onProgress(20.0, 21.0, 2, 2.0, false)
-            onProgress(30.0, 31.5, 4, 5.0, false)
+            val onProgress = arg<(Double, Double, Int, Double, Boolean, Double) -> Unit>(4)
+            onProgress(0.0, 0.0, 1, 0.0, true, 0.0)
+            onProgress(20.0, 21.0, 2, 2.0, false, 21.0)
+            onProgress(30.0, 31.5, 4, 5.0, false, 31.5)
             30.0 to 31.5
         }
 

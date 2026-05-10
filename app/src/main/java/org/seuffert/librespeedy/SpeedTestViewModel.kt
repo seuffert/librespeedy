@@ -391,7 +391,7 @@ class SpeedTestViewModel @Inject constructor(
                 Log.d(TAG, "Starting upload test ($UPLOAD_STREAMS streams, ${TEST_DURATION_MS / 1000}s)...")
                 _state.update { it.copy(phase = TestPhase.UPLOAD, uploadProgress = 0f, statusText = getApplication<Application>().getString(R.string.upload_info, UPLOAD_STREAMS, TEST_DURATION_MS / 1000)) }
                 var activeUlStreams = UPLOAD_STREAMS
-                val ulParams = engine.measureUpload(url, useIpv6 = useIpv6, durationSeconds = (TEST_DURATION_MS / 1000).toInt(), streams = UPLOAD_STREAMS) { rawMbps, calcMbps, active, measuredElapsedSeconds, isWarmup ->
+                val ulParams = engine.measureUpload(url, useIpv6 = useIpv6, durationSeconds = (TEST_DURATION_MS / 1000).toInt(), streams = UPLOAD_STREAMS) { rawMbps, calcMbps, active, measuredElapsedSeconds, isWarmup, intervalChartMbps ->
                     activeUlStreams = active
                     val progress = (measuredElapsedSeconds / (TEST_DURATION_MS / 1000.0)).toFloat().coerceIn(0f, 1f)
                     val elapsedSeconds = measuredElapsedSeconds.toInt()
@@ -407,7 +407,9 @@ class SpeedTestViewModel @Inject constructor(
                                 uploadMbps = calcMbps,
                                 uploadProgress = progress,
                                 statusText = getApplication<Application>().getString(R.string.upload_progress, activeUlStreams, elapsedSeconds, TEST_DURATION_MS / 1000),
-                                uploadSamples = appendChartSample(it.uploadSamples, BandwidthSample(progress, calcMbps)),
+                                // Use EMA interval Mbps for the chart so early send-buffer fill bursts
+                                // do not skew the visual; the metric card keeps the stable cumulative value.
+                                uploadSamples = appendChartSample(it.uploadSamples, BandwidthSample(progress, intervalChartMbps)),
                             )
                         }
                     }

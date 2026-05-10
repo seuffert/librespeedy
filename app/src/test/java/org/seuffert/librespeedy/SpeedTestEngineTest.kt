@@ -20,6 +20,7 @@ import org.junit.Before
 import org.junit.Test
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLongArray
 import kotlin.system.measureTimeMillis
 
 class SpeedTestEngineTest {
@@ -123,5 +124,52 @@ class SpeedTestEngineTest {
 
         verify(atLeast = 1) { mockCall.cancel() }
         assertTrue("Upload should stop within warmup plus measured duration window", elapsedMs < 10_000)
+    }
+
+    @Test
+    fun `per-stream warmup budget correctly discards initial bytes and counts the rest`() {
+        val budget = SpeedTestEngine.UPLOAD_STREAM_WARMUP_BYTES.toLong()
+
+        // Builds an isolated accumulator that mirrors the onBytesWritten closure in measureUpload.
+        fun makeAccumulator(): Triple<AtomicLongArray, java.util.concurrent.atomic.AtomicLong, (Long) -> Unit> {
+            val remaining = AtomicLongArray(1).also { it.set(0, budget) }
+            val total = java.util.concurrent.atomic.AtomicLong(0L)
+            val fn: (Long) -> Unit = { writtenDelta ->
+                val discard = remaining.get(0)
+                val countable = if (discard > 0L) {
+                    val consumed = minOf(discard, writtenDelta)
+                    remaining.getAndAdd(0, -consumed)
+                    writtenDelta - consumed
+                } else {
+                    writtenDelta
+                }
+                if (countable > 0L) total.addAndGet(countable)
+            }
+            return Triple(remaining, total, fn)
+        }
+
+        // Case 1: write exactly the budget — nothing should be counted, budget exhausted.
+        val (r1, t1, a1) = makeAccumulator()
+        a1(budget)
+        assertEquals(0L, r1.get(0))   // budget fully consumed
+        assertEquals(0L, t1.get())    // nothing counted yet
+        a1(1L)                         // next byte post-budget must count
+        assertEquals(1L, t1.get())
+
+        // Case 2: single write spanning the boundary (budget + 100 bytes).
+        val (r2, t2, a2) = makeAccumulator()
+        a2(budget + 100L)
+        assertEquals(0L, r2.get(0))
+        assertEquals(100L, t2.get())  // only bytes past the budget are counted
+
+        // Case 3: two writes straddling the boundary.
+        val (r3, t3, a3) = makeAccumulator()
+        a3(budget / 2)                 // first half: all discarded
+        assertEquals(0L, t3.get())
+        a3(budget / 2 + 50L)          // second half exhausts budget; 50 bytes counted
+        assertEquals(50L, t3.get())
+        a3(200L)                       // budget gone: all 200 counted
+        assertEquals(250L, t3.get())
+        assertEquals(0L, r3.get(0))
     }
 }

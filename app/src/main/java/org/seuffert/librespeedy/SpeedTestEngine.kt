@@ -116,6 +116,19 @@ class SpeedTestEngine @Inject constructor(
         const val UPLOAD_WRITE_CHUNK_SIZE_BYTES = 64 * 1024
         const val UPLOAD_WARMUP_MAX_MS = 5_000L
         const val UPLOAD_WARMUP_SKIP_MBPS = 1.0
+        // Number of bytes discarded from each upload stream's byte counter before it starts
+        // contributing to the measurement. Covers the initial OS TCP send-buffer fill burst
+        // (~208 KB default SO_SNDBUF on Android); 256 KB gives a safe margin. Bytes consumed
+        // before the measurement baseline is captured are doubly excluded (also excluded by
+        // metricStartBytes), so this only meaningfully applies to streams that activate or
+        // restart during the measurement phase (adaptive ramp-up streams 2 and 4).
+        const val UPLOAD_STREAM_WARMUP_BYTES = 256 * 1024
+        // After the warmup condition is met, bytes are accumulated but the measurement baseline
+        // is not captured until this additional window elapses. This lets TCP slow-start finish
+        // and the OS send-buffer drain to steady state before we start counting.
+        const val UPLOAD_RAMP_EXCLUSION_MS = 1_500L
+        // Smoothing factor for the interval-Mbps EMA used in chart samples (α ≈ 0.35 at 500 ms intervals).
+        const val UPLOAD_EMA_ALPHA = 0.35
 
         // Estimated overhead factor for typical HTTP(s)/TCP/IP/Ethernet framing over internet.
         // Approx 1500 MTU with ~5% headers overhead (IP/TCP/TLS layers).
@@ -459,14 +472,14 @@ class SpeedTestEngine @Inject constructor(
         useIpv6: Boolean = false,
         durationSeconds: Int = UPLOAD_TEST_DURATION_SEC,
         streams: Int = UPLOAD_STREAMS_MAX,
-        onProgress: (rawMbps: Double, calculatedMbps: Double, activeStreams: Int, measuredElapsedSeconds: Double, isWarmup: Boolean) -> Unit = { _, _, _, _, _ -> },
+        onProgress: (rawMbps: Double, calculatedMbps: Double, activeStreams: Int, measuredElapsedSeconds: Double, isWarmup: Boolean, intervalChartMbps: Double) -> Unit = { _, _, _, _, _, _ -> },
     ): Pair<Double, Double> = withContext(Dispatchers.IO) {
         Log.d(TAG, "measureUpload() started - $streams streams, ${durationSeconds}s")
         val activeClient = getClient(useIpv6)
         val backend = resolveBackend(serverUrl)
         val startTime = System.currentTimeMillis()
         val warmupDeadline = startTime + UPLOAD_WARMUP_MAX_MS
-        val hardEndTime = warmupDeadline + durationSeconds * 1000L
+        val hardEndTime = warmupDeadline + UPLOAD_RAMP_EXCLUSION_MS + durationSeconds * 1000L
         val totalBytes = AtomicLong(0L)
         val streamBytes = AtomicLongArray(streams)
         val failedStreams = AtomicInteger(0)
@@ -475,6 +488,11 @@ class SpeedTestEngine @Inject constructor(
         val payload = ByteArray(UPLOAD_PAYLOAD_SIZE_BYTES)
         val activeCalls = Collections.newSetFromMap(ConcurrentHashMap<Call, Boolean>())
         val deadlineReached = AtomicBoolean(false)
+        // Per-stream byte budget that must be exhausted before writes count toward totalBytes.
+        // Each slot is decremented as the stream writes; once it hits zero the stream contributes normally.
+        val streamWarmupBytesRemaining = AtomicLongArray(streams).also { arr ->
+            for (i in 0 until streams) arr.set(i, UPLOAD_STREAM_WARMUP_BYTES.toLong())
+        }
 
         val deadlineCanceler = launch {
             val remainingMs = (hardEndTime - System.currentTimeMillis()).coerceAtLeast(0L)
@@ -507,8 +525,19 @@ class SpeedTestEngine @Inject constructor(
                             endTimeMs = hardEndTime,
                             shouldStop = { deadlineReached.get() },
                         ) { writtenDelta ->
-                            totalBytes.addAndGet(writtenDelta)
-                            streamBytes.addAndGet(streamIndex, writtenDelta)
+                            // Consume per-stream warmup budget before crediting the global counter.
+                            val discard = streamWarmupBytesRemaining.get(streamIndex)
+                            val countable = if (discard > 0L) {
+                                val consumed = minOf(discard, writtenDelta)
+                                streamWarmupBytesRemaining.getAndAdd(streamIndex, -consumed)
+                                writtenDelta - consumed
+                            } else {
+                                writtenDelta
+                            }
+                            if (countable > 0L) {
+                                totalBytes.addAndGet(countable)
+                                streamBytes.addAndGet(streamIndex, countable)
+                            }
                         }
                         val requestUrl = backend.uploadUrl.newBuilder()
                             .addQueryParameter("r", "${System.currentTimeMillis()}-$streamId")
@@ -553,6 +582,11 @@ class SpeedTestEngine @Inject constructor(
         var metricStartBytes = 0L
         var metricStartTime = 0L
         var metricEndTime = 0L
+        // Phase B: tracks when the warmup condition was first met; the measurement baseline is
+        // only captured after UPLOAD_RAMP_EXCLUSION_MS has elapsed from this point.
+        var rampStartTime = -1L
+        // Phase A: EMA of per-interval Mbps, initialised on the first post-baseline sample.
+        var emaIntervalMbps = 0.0
         val reporter = launch {
             while (coroutineContext.isActive && System.currentTimeMillis() < hardEndTime && !deadlineReached.get()) {
                 if (failedStreams.get() >= streams) {
@@ -567,7 +601,14 @@ class SpeedTestEngine @Inject constructor(
                 if (!metricBaselineCaptured) {
                     val warmupReachedFloor = intervalTotalMbps > UPLOAD_WARMUP_SKIP_MBPS
                     val warmupTimedOut = nowMs >= warmupDeadline
-                    if (warmupReachedFloor || warmupTimedOut) {
+                    // Phase B step 1: detect when warmup condition is first satisfied.
+                    if (rampStartTime < 0 && (warmupReachedFloor || warmupTimedOut)) {
+                        rampStartTime = nowMs
+                        Log.d(TAG, "Upload ramp exclusion started (${if (warmupReachedFloor) "warmup skipped" else "warmup timeout"}, elapsed=${nowMs - startTime}ms)")
+                    }
+                    // Phase B step 2: wait for UPLOAD_RAMP_EXCLUSION_MS after ramp start before
+                    // capturing the baseline. During this window isWarmup=true is still reported.
+                    if (rampStartTime >= 0 && nowMs >= rampStartTime + UPLOAD_RAMP_EXCLUSION_MS) {
                         metricBaselineCaptured = true
                         metricStartTime = nowMs
                         metricEndTime = metricStartTime + durationSeconds * 1000L
@@ -575,8 +616,15 @@ class SpeedTestEngine @Inject constructor(
                         for (streamIndex in 0 until streams) {
                             previousStreamBytes[streamIndex] = streamBytes.get(streamIndex)
                         }
-                        Log.d(TAG, "Upload measurement baseline captured (${if (warmupReachedFloor) "warmup skipped" else "warmup timeout"}, elapsed=${nowMs - startTime}ms)")
+                        Log.d(TAG, "Upload measurement baseline captured (ramp exclusion complete, elapsed=${nowMs - startTime}ms)")
                     }
+                }
+
+                // Phase A: update interval-Mbps EMA only after the baseline is locked in,
+                // so buffer-fill bursts during warmup/ramp cannot contaminate chart samples.
+                if (metricBaselineCaptured) {
+                    emaIntervalMbps = if (emaIntervalMbps == 0.0) intervalTotalMbps
+                    else UPLOAD_EMA_ALPHA * intervalTotalMbps + (1.0 - UPLOAD_EMA_ALPHA) * emaIntervalMbps
                 }
 
                 // Adaptive upload ramp: double stream count only when every active stream has positive interval throughput.
@@ -616,9 +664,9 @@ class SpeedTestEngine @Inject constructor(
                         }
                         Log.d(TAG, "Upload bandwidth: total=${String.format("%.2f", rawMbps)} Mbps, intervalTotal=${String.format("%.2f", intervalTotalMbps)} Mbps, perStream=[$perStreamStatus]")
                     }
-                    onProgress(rawMbps, rawMbps * PROTOCOL_OVERHEAD_FACTOR, active, measuredElapsed, false)
+                    onProgress(rawMbps, rawMbps * PROTOCOL_OVERHEAD_FACTOR, active, measuredElapsed, false, emaIntervalMbps * PROTOCOL_OVERHEAD_FACTOR)
                 } else {
-                    onProgress(0.0, 0.0, active, 0.0, true)
+                    onProgress(0.0, 0.0, active, 0.0, true, 0.0)
                 }
 
                 previousReportTimeMs = nowMs
