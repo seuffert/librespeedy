@@ -24,7 +24,7 @@ It measures ping, jitter, download, and upload with a privacy-first design and a
 - Protocol-overhead adjusted throughput display (raw + calculated values in state/tests).
 - Reachability checks for both IPv4 and IPv6 before test start.
 - Automatic test stop and re-check when Android reports real network transitions.
-- **Public server list** — browse and select from the official librespeed.org sponsored servers, sorted by ping, via a `ModalBottomSheet`. Custom backend endpoint overrides are fully preserved. Country-flag slot is ready for MaxMind GeoLite2 integration.
+- **Public server list** — browse and select from the official librespeed.org sponsored servers, sorted by ping.
 
 ## Requirements
 
