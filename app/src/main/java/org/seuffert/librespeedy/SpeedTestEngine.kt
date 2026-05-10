@@ -147,7 +147,25 @@ class SpeedTestEngine @Inject constructor(
         return resolved.baseUrl
     }
 
-    private fun resolveBackend(serverUrl: String): ResolvedServerBackend {
+    /**
+     * Resolves the [ResolvedServerBackend] for [serverUrl], preferring [preResolved] when
+     * non-null.
+     *
+     * Callers that already hold a [ResolvedServerBackend] (e.g. from the public server list)
+     * should pass it here to avoid an unnecessary re-parse and to preserve any custom
+     * endpoint overrides (non-standard `dlURL`, `ulURL`, etc.) that were captured when the
+     * list was loaded.  Callers with only a raw URL (custom manual entry) pass `null` and the
+     * backend is derived from [serverUrl] with default endpoints.
+     */
+    private fun resolveBackend(
+        serverUrl: String,
+        preResolved: ResolvedServerBackend? = null,
+    ): ResolvedServerBackend {
+        if (preResolved != null) {
+            Log.d(TAG, "resolveBackend() using pre-resolved backend: '${preResolved.name}' (id=${preResolved.id})")
+            return preResolved
+        }
+        Log.d(TAG, "resolveBackend() deriving from URL: $serverUrl")
         return ServerBackendResolver.resolve(name = "Custom", rawBaseUrl = serverUrl)
     }
 
@@ -173,13 +191,17 @@ class SpeedTestEngine @Inject constructor(
         }
     }
 
-    suspend fun checkReachability(serverUrl: String, expectIpv6: Boolean): ReachabilityResult = withContext(Dispatchers.IO) {
+    suspend fun checkReachability(
+        serverUrl: String,
+        expectIpv6: Boolean,
+        preResolvedBackend: ResolvedServerBackend? = null,
+    ): ReachabilityResult = withContext(Dispatchers.IO) {
         val protocol = if (expectIpv6) "IPv6" else "IPv4"
         Log.d(TAG, "checkReachability($protocol) for: $serverUrl")
 
         // First, validate the URL format
         val backend = try {
-            resolveBackend(serverUrl)
+            resolveBackend(serverUrl, preResolvedBackend)
         } catch (e: SpeedTestException) {
             Log.d(TAG, "checkReachability($protocol) -> InvalidUrl: ${e.message}")
             return@withContext ReachabilityResult.InvalidUrl(e.message ?: "Invalid URL format")
@@ -236,9 +258,13 @@ class SpeedTestEngine @Inject constructor(
         }
     }
 
-    suspend fun fetchIpInfo(serverUrl: String, useIpv6: Boolean = false): IpInfo = withContext(Dispatchers.IO) {
+    suspend fun fetchIpInfo(
+        serverUrl: String,
+        useIpv6: Boolean = false,
+        preResolvedBackend: ResolvedServerBackend? = null,
+    ): IpInfo = withContext(Dispatchers.IO) {
         Log.d(TAG, "fetchIpInfo() started")
-        val backend = resolveBackend(serverUrl)
+        val backend = resolveBackend(serverUrl, preResolvedBackend)
         val requestUrl = backend.getIpUrl
 
         val request = Request.Builder()
@@ -260,17 +286,22 @@ class SpeedTestEngine @Inject constructor(
 
     /**
      * Measures ping (ms) and jitter (ms) via small GET requests.
+     *
+     * @param preResolvedBackend When non-null, endpoint URLs are taken from this pre-resolved
+     *   backend instead of being derived from [serverUrl].  Pass the [ResolvedServerBackend]
+     *   returned by the public server list loader to honour any custom endpoint overrides.
      */
     suspend fun measurePing(
         serverUrl: String,
         useIpv6: Boolean = false,
         count: Int = PING_MEASUREMENT_COUNT,
         delayMs: Long = PING_DELAY_MS,
+        preResolvedBackend: ResolvedServerBackend? = null,
         onUpdate: (ping: Double, jitter: Double, completed: Int, total: Int) -> Unit = { _, _, _, _ -> },
     ): Pair<Double, Double> = withContext(Dispatchers.IO) {
         Log.d(TAG, "measurePing() started - $count samples, interval=$delayMs ms")
         val activeClient = getClient(useIpv6)
-        val backend = resolveBackend(serverUrl)
+        val backend = resolveBackend(serverUrl, preResolvedBackend)
 
         // Warmup request to establish connection (TCP + TLS handshake)
         try {
@@ -347,17 +378,21 @@ class SpeedTestEngine @Inject constructor(
     /**
      * Measures download speed. Calls [onProgress] with current Mbps.
      * Runs for [durationSeconds].
+     *
+     * @param preResolvedBackend When non-null, endpoint URLs are taken from this pre-resolved
+     *   backend instead of being derived from [serverUrl].
      */
     suspend fun measureDownload(
         serverUrl: String,
         useIpv6: Boolean = false,
         durationSeconds: Int = DOWNLOAD_TEST_DURATION_SEC,
         streams: Int = DOWNLOAD_STREAMS_MAX,
+        preResolvedBackend: ResolvedServerBackend? = null,
         onProgress: (rawMbps: Double, calculatedMbps: Double, activeStreams: Int) -> Unit = { _, _, _ -> },
     ): Pair<Double, Double> = withContext(Dispatchers.IO) {
         Log.d(TAG, "measureDownload() started - $streams streams, ${durationSeconds}s")
         val activeClient = getClient(useIpv6)
-        val backend = resolveBackend(serverUrl)
+        val backend = resolveBackend(serverUrl, preResolvedBackend)
         val startTime = System.currentTimeMillis()
         val endTime = startTime + durationSeconds * 1000L
         val totalBytes = AtomicLong(0L)
@@ -466,17 +501,21 @@ class SpeedTestEngine @Inject constructor(
 
     /**
      * Measures upload speed. Calls [onProgress] with current Mbps.
+     *
+     * @param preResolvedBackend When non-null, endpoint URLs are taken from this pre-resolved
+     *   backend instead of being derived from [serverUrl].
      */
     suspend fun measureUpload(
         serverUrl: String,
         useIpv6: Boolean = false,
         durationSeconds: Int = UPLOAD_TEST_DURATION_SEC,
         streams: Int = UPLOAD_STREAMS_MAX,
+        preResolvedBackend: ResolvedServerBackend? = null,
         onProgress: (rawMbps: Double, calculatedMbps: Double, activeStreams: Int, measuredElapsedSeconds: Double, isWarmup: Boolean, intervalChartMbps: Double) -> Unit = { _, _, _, _, _, _ -> },
     ): Pair<Double, Double> = withContext(Dispatchers.IO) {
         Log.d(TAG, "measureUpload() started - $streams streams, ${durationSeconds}s")
         val activeClient = getClient(useIpv6)
-        val backend = resolveBackend(serverUrl)
+        val backend = resolveBackend(serverUrl, preResolvedBackend)
         val startTime = System.currentTimeMillis()
         val warmupDeadline = startTime + UPLOAD_WARMUP_MAX_MS
         val hardEndTime = warmupDeadline + UPLOAD_RAMP_EXCLUSION_MS + durationSeconds * 1000L

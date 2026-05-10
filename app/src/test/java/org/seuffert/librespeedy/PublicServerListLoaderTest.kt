@@ -6,10 +6,12 @@ import io.mockk.mockkStatic
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.net.InetAddress
 
 /**
  * Unit tests for [PublicServerListLoader].
@@ -21,8 +23,11 @@ import org.junit.Test
 class PublicServerListLoaderTest {
 
     private lateinit var loader: PublicServerListLoader
-    /** Default DNS resolver: every hostname resolves successfully. */
-    private val allPassDns = DnsResolver { true }
+    /**
+     * Default DNS resolver: every hostname resolves to a fake address.
+     * Uses [InetAddress.getByAddress] with raw bytes to avoid any real network I/O.
+     */
+    private val allPassDns = DnsResolver { listOf(fakeInetAddress("93.184.216.34")) }
     /** Default pinger: every probe returns 25 ms. */
     private val fixedPinger = Pinger { 25L }
 
@@ -43,6 +48,16 @@ class PublicServerListLoaderTest {
     // -------------------------------------------------------------------------
     // Helpers
     // -------------------------------------------------------------------------
+
+    /**
+     * Creates an [InetAddress] from a dotted-decimal IPv4 string without performing
+     * any real DNS lookup.  Used to supply fake resolved addresses to [DnsResolver]
+     * fakes without touching the network.
+     */
+    private fun fakeInetAddress(dotted: String = "93.184.216.34"): InetAddress {
+        val bytes = dotted.split(".").map { it.toInt().toByte() }.toByteArray()
+        return InetAddress.getByAddress(bytes)
+    }
 
     private fun serverJson(
         name: String = "Test Server",
@@ -333,7 +348,7 @@ class PublicServerListLoaderTest {
         val servers = loader.parseServerList(
             serverJson(server = "https://good.example.com/backend"),
         )
-        val filtered = loaderWithDns { true }.filterByDns(servers)
+        val filtered = loaderWithDns { _ -> listOf(fakeInetAddress()) }.filterByDns(servers)
         assertEquals(1, filtered.size)
     }
 
@@ -342,8 +357,22 @@ class PublicServerListLoaderTest {
         val servers = loader.parseServerList(
             serverJson(server = "https://dead.example.com/backend"),
         )
-        val filtered = loaderWithDns { false }.filterByDns(servers)
+        val filtered = loaderWithDns { null }.filterByDns(servers)
         assertTrue(filtered.isEmpty())
+    }
+
+    @Test
+    fun `filterByDns populates resolvedIp with the first resolved address`() = runTest {
+        val servers = loader.parseServerList(
+            serverJson(server = "https://good.example.com/backend"),
+        )
+        val filtered = loaderWithDns { _ -> listOf(fakeInetAddress("93.184.216.34")) }
+            .filterByDns(servers)
+
+        assertEquals(1, filtered.size)
+        // The first address's hostAddress string must be stored on the server.
+        assertNotNull(filtered[0].resolvedIp)
+        assertEquals("93.184.216.34", filtered[0].resolvedIp)
     }
 
     @Test
@@ -379,8 +408,9 @@ class PublicServerListLoaderTest {
         assertEquals(2, servers.size)
 
         // Only "alive.example.com" resolves.
-        val filtered = loaderWithDns { hostname -> hostname == "alive.example.com" }
-            .filterByDns(servers)
+        val filtered = loaderWithDns { hostname ->
+            if (hostname == "alive.example.com") listOf(fakeInetAddress()) else null
+        }.filterByDns(servers)
 
         assertEquals(1, filtered.size)
         assertEquals("Alive", filtered[0].name)
@@ -408,7 +438,7 @@ class PublicServerListLoaderTest {
         val servers = loader.parseServerList(json)
         val progressEvents = mutableListOf<Pair<Int, Int>>()
 
-        loaderWithDns { true }.filterByDns(servers) { checked, total ->
+        loaderWithDns { _ -> listOf(fakeInetAddress()) }.filterByDns(servers) { checked, total ->
             progressEvents += checked to total
         }
 
@@ -421,7 +451,7 @@ class PublicServerListLoaderTest {
 
     @Test
     fun `filterByDns returns empty list when given empty input`() = runTest {
-        val filtered = loaderWithDns { true }.filterByDns(emptyList())
+        val filtered = loaderWithDns { _ -> listOf(fakeInetAddress()) }.filterByDns(emptyList())
         assertTrue(filtered.isEmpty())
     }
 

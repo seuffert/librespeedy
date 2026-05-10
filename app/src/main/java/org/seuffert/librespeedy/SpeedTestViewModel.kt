@@ -52,6 +52,25 @@ data class SpeedTestUiState(
     val uploadSamples: List<BandwidthSample> = emptyList(),
     /** True while the public LibreSpeed server list is being fetched. */
     val isLoadingPublicList: Boolean = false,
+    /**
+     * The loaded and latency-sorted public server list (sorted ascending by
+     * [ResolvedServerBackend.pingMs] after [SpeedTestViewModel.loadPublicServerList]
+     * completes).  Empty until the first successful load.
+     */
+    val publicServerList: List<ResolvedServerBackend> = emptyList(),
+    /**
+     * The server the user most recently chose from the public list, or `null` when
+     * the server URL was entered manually (or cleared).
+     *
+     * Used by the UI to show the server name below the URL field and to highlight
+     * the active row in the server-selection sheet.
+     */
+    val selectedPublicServer: ResolvedServerBackend? = null,
+    /**
+     * When `true` the server-selection bottom sheet is shown.  Driven by the globe
+     * button (once a list is loaded) and cleared on dismiss or server selection.
+     */
+    val isServerListSheetOpen: Boolean = false,
 )
 
 @HiltViewModel
@@ -104,14 +123,62 @@ class SpeedTestViewModel @Inject constructor(
     }
 
     fun onServerUrlChange(url: String) {
-        Log.d(TAG, "User entered server URL: $url")
-        _state.update { it.copy(serverUrl = url) }
+        Log.d(TAG, "User entered server URL: $url (clears selectedPublicServer)")
+        // Manually editing the URL deselects any previously chosen public server.
+        _state.update { it.copy(serverUrl = url, selectedPublicServer = null) }
         prefs.edit { putString("server_url", url) }
         checkServerUrl()
     }
 
-    fun onSystemNetworkChanged() {
-        val wasRunning = _state.value.phase != TestPhase.IDLE && _state.value.phase != TestPhase.DONE
+    /**
+     * Called when the user picks a server from the public server-selection sheet.
+     *
+     * Fills the URL field with [server]'s raw base URL, persists it to
+     * SharedPreferences, records [server] as the active selection (used by the UI
+     * to display the server name below the field), closes the sheet, and triggers
+     * a reachability re-check against the new URL.
+     */
+    fun onPublicServerSelected(server: ResolvedServerBackend) {
+        Log.d(
+            TAG,
+            "onPublicServerSelected(): id=${server.id}, name='${server.name}', " +
+                "url=${server.rawBaseUrl}, resolvedIp=${server.resolvedIp}",
+        )
+        _state.update {
+            it.copy(
+                serverUrl = server.rawBaseUrl,
+                selectedPublicServer = server,
+                isServerListSheetOpen = false,
+            )
+        }
+        prefs.edit { putString("server_url", server.rawBaseUrl) }
+        checkServerUrl()
+    }
+
+    /**
+     * Opens the server-selection bottom sheet.  Only meaningful when
+     * [SpeedTestUiState.publicServerList] is non-empty; calling it with an empty
+     * list is a no-op to avoid showing a blank sheet.
+     */
+    fun onServerListSheetOpen() {
+        if (_state.value.publicServerList.isEmpty()) {
+            Log.d(TAG, "onServerListSheetOpen(): list is empty, ignoring")
+            return
+        }
+        Log.d(TAG, "onServerListSheetOpen(): opening sheet (${_state.value.publicServerList.size} servers)")
+        _state.update { it.copy(isServerListSheetOpen = true) }
+    }
+
+    /**
+     * Closes the server-selection bottom sheet (swipe-to-dismiss or back gesture).
+     * Does not affect the current server selection.
+     */
+    fun onServerListSheetDismiss() {
+        Log.d(TAG, "onServerListSheetDismiss(): closing sheet")
+        _state.update { it.copy(isServerListSheetOpen = false) }
+    }
+
+    fun onSystemNetworkChanged() {        val wasRunning = _state.value.phase != TestPhase.IDLE && _state.value.phase != TestPhase.DONE
         Log.d(TAG, "onSystemNetworkChanged(): wasRunning=$wasRunning, phase=${_state.value.phase}")
         if (wasRunning) {
             Log.d(TAG, "onSystemNetworkChanged(): canceling active test job due to network transition")
@@ -129,10 +196,17 @@ class SpeedTestViewModel @Inject constructor(
     }
 
     /**
-     * Fetches the official sponsored public LibreSpeed server list and reflects
-     * progress and outcome in [state].statusText.  Only one fetch can be in-flight
-     * at a time; a second tap while loading is a no-op (the button is disabled in
-     * the UI, but the guard here makes the VM safe regardless).
+     * Fetches the official sponsored public LibreSpeed server list, stores the
+     * result sorted by latency in [SpeedTestUiState.publicServerList], and
+     * automatically opens the server-selection sheet when at least one reachable
+     * server was found.
+     *
+     * Only one fetch can be in-flight at a time; a second tap while loading is a
+     * no-op (the button is disabled in the UI, but the guard here makes the VM
+     * safe regardless).
+     *
+     * Progress is reflected in [SpeedTestUiState.statusText] during the DNS filter
+     * and latency-probe stages.
      */
     @Suppress("unused") // called via viewModel::loadPublicServerList in SpeedTestScreen
     fun loadPublicServerList() {
@@ -174,9 +248,14 @@ class SpeedTestViewModel @Inject constructor(
                     },
                 )
                 Log.d(TAG, "loadPublicServerList() success: ${result.servers.size}/${result.totalParsed} servers passed DNS")
+                // Sort ascending by ping so the fastest server always appears first.
+                val sortedServers = result.servers.sortedBy { it.pingMs ?: Long.MAX_VALUE }
                 _state.update {
                     it.copy(
                         isLoadingPublicList = false,
+                        publicServerList = sortedServers,
+                        // Auto-open the sheet so the user can immediately pick a server.
+                        isServerListSheetOpen = sortedServers.isNotEmpty(),
                         statusText = getApplication<Application>().getString(
                             R.string.public_server_list_loaded,
                             result.servers.size,
@@ -184,6 +263,7 @@ class SpeedTestViewModel @Inject constructor(
                         ),
                     )
                 }
+                Log.d(TAG, "loadPublicServerList() stored ${sortedServers.size} servers, sheet opened=${sortedServers.isNotEmpty()}")
             } catch (e: kotlinx.coroutines.CancellationException) {
                 Log.d(TAG, "loadPublicServerList() cancelled")
                 _state.update { it.copy(isLoadingPublicList = false) }
@@ -243,9 +323,17 @@ class SpeedTestViewModel @Inject constructor(
                 delay(REACHABILITY_DEBOUNCE_MS) // wait until the user stops typing
                 Log.d(TAG, "Debounce elapsed, starting reachability checks...")
                 _state.update { it.copy(checkingReachability = true, statusText = getApplication<Application>().getString(R.string.checking_reachability)) } // show spinner now
-                val v4Result = engine.checkReachability(url, false)
+
+                // If the currently-active URL belongs to a selected public server, reuse its
+                // pre-resolved backend to honour any custom endpoint overrides rather than
+                // re-resolving from the raw URL (which would use defaults only).
+                val preResolved = _state.value.selectedPublicServer
+                    ?.takeIf { it.rawBaseUrl.trimEnd('/') == url.trimEnd('/') }
+                    .also { if (it != null) Log.d(TAG, "checkServerUrl() using pre-resolved backend '${it.name}'") }
+
+                val v4Result = engine.checkReachability(url, false, preResolved)
                 Log.d(TAG, "IPv4 reachability result: $v4Result")
-                val v6Result = engine.checkReachability(url, true)
+                val v6Result = engine.checkReachability(url, true, preResolved)
                 Log.d(TAG, "IPv6 reachability result: $v6Result")
 
                 val v4Reachable = v4Result is ReachabilityResult.Success || v4Result is ReachabilityResult.SuccessWithIp
@@ -259,7 +347,7 @@ class SpeedTestViewModel @Inject constructor(
                 // In that case, fetch protocol-specific IPs via getIP.php so the pre-test tile can be shown.
                 if (v4Reachable && v4Ip.isNullOrBlank()) {
                     v4Ip = try {
-                        engine.fetchIpInfo(url, useIpv6 = false).ip.takeIf { it.isNotBlank() }
+                        engine.fetchIpInfo(url, useIpv6 = false, preResolved).ip.takeIf { it.isNotBlank() }
                     } catch (e: Exception) {
                         Log.d(TAG, "IPv4 preflight IP fallback failed: ${e.message}")
                         null
@@ -267,7 +355,7 @@ class SpeedTestViewModel @Inject constructor(
                 }
                 if (v6Reachable && v6Ip.isNullOrBlank()) {
                     v6Ip = try {
-                        engine.fetchIpInfo(url, useIpv6 = true).ip.takeIf { it.isNotBlank() }
+                        engine.fetchIpInfo(url, useIpv6 = true, preResolved).ip.takeIf { it.isNotBlank() }
                     } catch (e: Exception) {
                         Log.d(TAG, "IPv6 preflight IP fallback failed: ${e.message}")
                         null
@@ -413,12 +501,23 @@ class SpeedTestViewModel @Inject constructor(
         }
 
         testJob = viewModelScope.launch {
+            // Capture the pre-resolved backend once at job start.  If the user picked a server
+            // from the public list its endpoint overrides are already resolved; we pass it
+            // through to all engine methods so they don't re-derive (and potentially lose) those
+            // overrides.  For manually-entered URLs this is null and the engine falls back to
+            // default resolution.
+            val preResolved = _state.value.selectedPublicServer
+                ?.takeIf { it.rawBaseUrl.trimEnd('/') == url.trimEnd('/') }
+            if (preResolved != null) {
+                Log.d(TAG, "startTest() using pre-resolved backend '${preResolved.name}' (id=${preResolved.id})")
+            }
+
             try {
                 // IP info
                 Log.d(TAG, "Test started. Fetching IP info...")
                 _state.update { it.copy(statusText = getApplication<Application>().getString(R.string.fetching_ip)) }
                 try {
-                    val ipInfo = engine.fetchIpInfo(url, useIpv6)
+                    val ipInfo = engine.fetchIpInfo(url, useIpv6, preResolved)
                     Log.d(TAG, "IP info fetched: ${ipInfo.ip}")
                     _state.update { it.copy(ipInfo = ipInfo) }
                 } catch (e: Exception) {
@@ -429,7 +528,7 @@ class SpeedTestViewModel @Inject constructor(
                 // Ping & jitter
                 Log.d(TAG, "Starting ping measurement...")
                 _state.update { it.copy(statusText = getApplication<Application>().getString(R.string.warming_up)) }
-                engine.measurePing(url, useIpv6 = useIpv6) { ping, jitter, completed, total ->
+                engine.measurePing(url, useIpv6 = useIpv6, preResolvedBackend = preResolved) { ping, jitter, completed, total ->
                     if (completed % 5 == 0) Log.d(TAG, "Ping progress: $completed/$total samples")
                     _state.update { it.copy(ping = ping, jitter = jitter, statusText = getApplication<Application>().getString(R.string.ping_sample, completed, total)) }
                 }
@@ -450,7 +549,7 @@ class SpeedTestViewModel @Inject constructor(
                         delay(200L) // Slower updates to reduce recompositions
                     }
                 }
-                val dlParams = engine.measureDownload(url, useIpv6 = useIpv6, durationSeconds = (TEST_DURATION_MS / 1000).toInt(), streams = DOWNLOAD_STREAMS) { rawMbps, calcMbps, active ->
+                val dlParams = engine.measureDownload(url, useIpv6 = useIpv6, durationSeconds = (TEST_DURATION_MS / 1000).toInt(), streams = DOWNLOAD_STREAMS, preResolvedBackend = preResolved) { rawMbps, calcMbps, active ->
                     activeDlStreams = active
                     val progress = ((System.currentTimeMillis() - dlStart).toFloat() / TEST_DURATION_MS).coerceIn(0f, 1f)
                     _state.update {
@@ -469,7 +568,7 @@ class SpeedTestViewModel @Inject constructor(
                 Log.d(TAG, "Starting upload test ($UPLOAD_STREAMS streams, ${TEST_DURATION_MS / 1000}s)...")
                 _state.update { it.copy(phase = TestPhase.UPLOAD, uploadProgress = 0f, statusText = getApplication<Application>().getString(R.string.upload_info, UPLOAD_STREAMS, TEST_DURATION_MS / 1000)) }
                 var activeUlStreams = UPLOAD_STREAMS
-                val ulParams = engine.measureUpload(url, useIpv6 = useIpv6, durationSeconds = (TEST_DURATION_MS / 1000).toInt(), streams = UPLOAD_STREAMS) { rawMbps, calcMbps, active, measuredElapsedSeconds, isWarmup, intervalChartMbps ->
+                val ulParams = engine.measureUpload(url, useIpv6 = useIpv6, durationSeconds = (TEST_DURATION_MS / 1000).toInt(), streams = UPLOAD_STREAMS, preResolvedBackend = preResolved) { rawMbps, calcMbps, active, measuredElapsedSeconds, isWarmup, intervalChartMbps ->
                     activeUlStreams = active
                     val progress = (measuredElapsedSeconds / (TEST_DURATION_MS / 1000.0)).toFloat().coerceIn(0f, 1f)
                     val elapsedSeconds = measuredElapsedSeconds.toInt()

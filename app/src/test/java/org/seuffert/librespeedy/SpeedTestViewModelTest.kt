@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -167,19 +168,19 @@ class SpeedTestViewModelTest {
         coEvery { engine.checkReachability(url, false) } returns ReachabilityResult.Success
         coEvery { engine.checkReachability(url, true) } returns ReachabilityResult.Success
         coEvery { engine.fetchIpInfo(url, false) } returns IpInfo(ip = "1.1.1.1", isp = "Test ISP")
-        coEvery { engine.measurePing(url, false, any(), any(), any()) } coAnswers {
-            val onUpdate = arg<(Double, Double, Int, Int) -> Unit>(4)
+        coEvery { engine.measurePing(url, false, any(), any(), any(), any()) } coAnswers {
+            val onUpdate = arg<(Double, Double, Int, Int) -> Unit>(5)
             onUpdate(12.0, 1.2, 20, 20)
             12.0 to 1.2
         }
-        coEvery { engine.measureDownload(url, false, any(), any(), any()) } coAnswers {
-            val onProgress = arg<(Double, Double, Int) -> Unit>(4)
+        coEvery { engine.measureDownload(url, false, any(), any(), any(), any()) } coAnswers {
+            val onProgress = arg<(Double, Double, Int) -> Unit>(5)
             onProgress(50.0, 52.5, 8)
             onProgress(60.0, 63.0, 8)
             60.0 to 63.0
         }
-        coEvery { engine.measureUpload(url, false, any(), any(), any()) } coAnswers {
-            val onProgress = arg<(Double, Double, Int, Double, Boolean, Double) -> Unit>(4)
+        coEvery { engine.measureUpload(url, false, any(), any(), any(), any()) } coAnswers {
+            val onProgress = arg<(Double, Double, Int, Double, Boolean, Double) -> Unit>(5)
             onProgress(0.0, 0.0, 1, 0.0, true, 0.0)
             onProgress(20.0, 21.0, 2, 2.0, false, 21.0)
             onProgress(30.0, 31.5, 4, 5.0, false, 31.5)
@@ -233,8 +234,7 @@ class SpeedTestViewModelTest {
     }
 
     @Test
-    fun `onSystemNetworkChanged should show status and trigger debounced recheck`() = runTest {
-        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+    fun `onSystemNetworkChanged should show status and trigger debounced recheck`() = runTest {        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
         val url = "https://server.com"
 
         every { application.getString(R.string.network_changed_rechecking) } returns "Network changed"
@@ -257,5 +257,114 @@ class SpeedTestViewModelTest {
         advanceUntilIdle()
         coVerify(exactly = 2) { engine.checkReachability(url, false) }
         coVerify(exactly = 2) { engine.checkReachability(url, true) }
+    }
+
+    // -------------------------------------------------------------------------
+    // Public server list and selection
+    // -------------------------------------------------------------------------
+
+    /**
+     * Helper that builds a minimal [ResolvedServerBackend] via the resolver so
+     * concrete URL fields are populated (avoids manual construction of [HttpUrl]).
+     */
+    private fun makeServer(name: String, id: Int, pingMs: Long?) =
+        ServerBackendResolver.resolve(
+            name = name,
+            rawBaseUrl = "https://${name.lowercase().replace(" ", "")}.example.com/backend",
+            id = id,
+        ).copy(pingMs = pingMs)
+
+    @Test
+    fun `loadPublicServerList stores sorted server list and opens sheet`() = runTest {
+        val servers = listOf(
+            makeServer("Slow", id = 3, pingMs = 200L),
+            makeServer("Fast", id = 1, pingMs = 10L),
+            makeServer("Medium", id = 2, pingMs = 75L),
+        )
+        coEvery { publicServerListLoader.load(any(), any(), any()) } returns
+            PublicServerListResult(servers = servers, totalParsed = servers.size)
+
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+        viewModel.loadPublicServerList()
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertFalse(state.isLoadingPublicList)
+        assertEquals(3, state.publicServerList.size)
+        // Sorted by ping ascending: Fast (10) → Medium (75) → Slow (200).
+        assertEquals("Fast", state.publicServerList[0].name)
+        assertEquals("Medium", state.publicServerList[1].name)
+        assertEquals("Slow", state.publicServerList[2].name)
+        // Sheet should be auto-opened after a successful load.
+        assertTrue(state.isServerListSheetOpen)
+    }
+
+    @Test
+    fun `onPublicServerSelected sets url, records selection, closes sheet, triggers check`() = runTest {
+        val server = makeServer("TestNode", id = 42, pingMs = 18L)
+        val url = server.rawBaseUrl
+        // The ViewModel passes the pre-resolved backend to the engine when a public server is
+        // selected, so we match any() for the third (preResolvedBackend) argument.
+        coEvery { engine.checkReachability(url, false, any()) } returns ReachabilityResult.Success
+        coEvery { engine.checkReachability(url, true, any()) } returns ReachabilityResult.DnsResolutionFailed
+
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+        viewModel.onPublicServerSelected(server)
+
+        // Immediate state: URL filled, server recorded, sheet closed.
+        assertEquals(url, viewModel.state.value.serverUrl)
+        assertEquals(server, viewModel.state.value.selectedPublicServer)
+        assertFalse(viewModel.state.value.isServerListSheetOpen)
+
+        advanceUntilIdle()
+
+        // Reachability check must have been triggered with the pre-resolved backend.
+        coVerify { engine.checkReachability(url, false, any()) }
+        assertTrue(viewModel.state.value.isIpv4Reachable)
+    }
+
+    @Test
+    fun `onServerUrlChange clears selectedPublicServer`() = runTest {
+        val server = makeServer("TestNode", id = 42, pingMs = 5L)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+
+        // Select a public server first.
+        viewModel.onPublicServerSelected(server)
+        assertEquals(server, viewModel.state.value.selectedPublicServer)
+
+        // Manually editing the URL field must clear the selection.
+        viewModel.onServerUrlChange("https://custom.example.com")
+        assertNull(viewModel.state.value.selectedPublicServer)
+    }
+
+    @Test
+    fun `onServerListSheetOpen does nothing when list is empty`() = runTest {
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+        // No list loaded yet.
+        viewModel.onServerListSheetOpen()
+        assertFalse(viewModel.state.value.isServerListSheetOpen)
+    }
+
+    @Test
+    fun `onServerListSheetDismiss closes sheet without clearing selection`() = runTest {
+        val server = makeServer("TestNode", id = 1, pingMs = 20L)
+        val servers = listOf(server)
+        coEvery { publicServerListLoader.load(any(), any(), any()) } returns
+            PublicServerListResult(servers = servers, totalParsed = 1)
+
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+        viewModel.loadPublicServerList()
+        advanceUntilIdle()
+        // Sheet was auto-opened; select a server so selection is non-null.
+        viewModel.onPublicServerSelected(server)
+        // Re-open the sheet manually for the dismiss test.
+        viewModel.onServerListSheetOpen()
+        assertTrue(viewModel.state.value.isServerListSheetOpen)
+
+        viewModel.onServerListSheetDismiss()
+
+        assertFalse(viewModel.state.value.isServerListSheetOpen)
+        // Selection must NOT be cleared by a dismiss.
+        assertEquals(server, viewModel.state.value.selectedPublicServer)
     }
 }

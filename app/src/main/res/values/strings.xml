@@ -76,4 +76,10 @@
     <string name="public_server_list_pinging">Pinging: %1$d / %2$d</string>
     <string name="public_server_list_loaded">%1$d of %2$d servers reachable</string>
     <string name="public_server_list_error">Failed to load server list: %1$s</string>
+    <!-- Server selection sheet -->
+    <string name="server_list_title">Choose a Server</string>
+    <string name="server_list_subtitle">%1$d servers · sorted by latency</string>
+    <string name="server_list_item_ping_ms">%1$d ms</string>
+    <!-- Shown below the URL text field when a public server is active -->
+    <string name="server_list_selected_label">📡 %1$s</string>
 </resources>

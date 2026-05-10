@@ -15,6 +15,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
+import java.net.InetAddress
 import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -208,6 +209,11 @@ class PublicServerListLoader @Inject constructor(
      * is invoked (from a background thread) after every completed lookup so the UI
      * can show a live counter.
      *
+     * The first resolved [InetAddress] is stored in
+     * [ResolvedServerBackend.resolvedIp] as a string for each passing server.
+     * This IP address is the primary input for the MaxMind GeoLite2 country-lookup
+     * that will populate [ResolvedServerBackend.countryCode] in a future iteration.
+     *
      * `internal` for direct testing with a controlled [DnsResolver] fake.
      */
     internal suspend fun filterByDns(
@@ -224,14 +230,22 @@ class PublicServerListLoader @Inject constructor(
             async {
                 semaphore.withPermit {
                     val hostname = server.baseUrl.host
-                    val ok = dnsResolver.lookup(hostname)
+                    val addresses: List<InetAddress>? = dnsResolver.lookup(hostname)
                     val n = checkedCount.incrementAndGet()
                     onProgress?.invoke(n, total)
-                    if (ok) {
-                        Log.d(TAG, "filterByDns() [$n/$total] OK   : $hostname (${server.name})")
-                        server
+                    if (!addresses.isNullOrEmpty()) {
+                        // Capture the first resolved address for future MaxMind geo-lookup.
+                        val resolvedIp = addresses.firstOrNull()?.hostAddress
+                        Log.d(
+                            TAG,
+                            "filterByDns() [$n/$total] OK   : $hostname → $resolvedIp (${server.name})",
+                        )
+                        server.copy(resolvedIp = resolvedIp)
                     } else {
-                        Log.w(TAG, "filterByDns() [$n/$total] FAIL : $hostname (${server.name}) — excluded")
+                        Log.w(
+                            TAG,
+                            "filterByDns() [$n/$total] FAIL : $hostname (${server.name}) — excluded",
+                        )
                         null
                     }
                 }

@@ -53,10 +53,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.seuffert.librespeedy.BandwidthSample
 import org.seuffert.librespeedy.R
+import org.seuffert.librespeedy.ResolvedServerBackend
 import org.seuffert.librespeedy.SpeedTestUiState
 import org.seuffert.librespeedy.SpeedTestViewModel
 import org.seuffert.librespeedy.TestPhase
 import org.seuffert.librespeedy.ui.components.MetricCard
+import org.seuffert.librespeedy.ui.components.ServerSelectionSheet
 import org.seuffert.librespeedy.ui.components.SpeedBandwidthChart
 import org.seuffert.librespeedy.ui.theme.LibreSpeedyTheme
 
@@ -74,6 +76,9 @@ fun SpeedTestScreen(
         onStartTest = viewModel::startTest,
         onStopTest = viewModel::stopTest,
         onLoadPublicList = viewModel::loadPublicServerList,
+        onServerListSheetOpen = viewModel::onServerListSheetOpen,
+        onServerListSheetDismiss = viewModel::onServerListSheetDismiss,
+        onSelectPublicServer = viewModel::onPublicServerSelected,
         onOpenAbout = onOpenAbout,
     )
 }
@@ -86,10 +91,25 @@ private fun SpeedTestScreenContent(
     onStartTest: (Boolean) -> Unit,
     onStopTest: () -> Unit,
     onLoadPublicList: () -> Unit,
+    onServerListSheetOpen: () -> Unit,
+    onServerListSheetDismiss: () -> Unit,
+    onSelectPublicServer: (ResolvedServerBackend) -> Unit,
     onOpenAbout: () -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
     val isRunning = state.phase != TestPhase.IDLE && state.phase != TestPhase.DONE
+
+    // Server-selection sheet — rendered outside the Scaffold so it overlays correctly.
+    ServerSelectionSheet(
+        servers = state.publicServerList,
+        selectedServer = state.selectedPublicServer,
+        isVisible = state.isServerListSheetOpen,
+        onServerSelected = { server ->
+            focusManager.clearFocus()
+            onSelectPublicServer(server)
+        },
+        onDismiss = onServerListSheetDismiss,
+    )
 
     Scaffold(
         topBar = {
@@ -129,6 +149,18 @@ private fun SpeedTestScreenContent(
                         onValueChange = onServerUrlChange,
                         label = { Text(stringResource(R.string.server_url)) },
                         placeholder = { Text(stringResource(R.string.server_url_placeholder)) },
+                        // When a public server is selected, show its name below the URL
+                        // field so the user knows which server is active without having to
+                        // read a raw URL.  Editing the field clears the selection.
+                        supportingText = state.selectedPublicServer?.let { server ->
+                            {
+                                Text(
+                                    text = stringResource(R.string.server_list_selected_label, server.name),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                         keyboardOptions = KeyboardOptions(
@@ -141,9 +173,18 @@ private fun SpeedTestScreenContent(
                         enabled = !isRunning,
                     )
 
-                    // Load public server list button
+                    // Globe button:
+                    //  • If a list is already loaded → open the selection sheet.
+                    //  • If no list yet and not loading → fetch the list.
+                    //  • While loading → disabled spinner (current behaviour).
                     IconButton(
-                        onClick = onLoadPublicList,
+                        onClick = {
+                            if (state.publicServerList.isNotEmpty()) {
+                                onServerListSheetOpen()
+                            } else {
+                                onLoadPublicList()
+                            }
+                        },
                         enabled = !isRunning && !state.isLoadingPublicList,
                     ) {
                         if (state.isLoadingPublicList) {
@@ -156,7 +197,10 @@ private fun SpeedTestScreenContent(
                             Icon(
                                 imageVector = Icons.Default.Public,
                                 contentDescription = stringResource(R.string.public_server_list_load_cd),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = if (state.publicServerList.isNotEmpty())
+                                    MaterialTheme.colorScheme.primary
+                                else
+                                    MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -421,6 +465,9 @@ private fun SpeedTestScreenPreview() {
             onStartTest = {},
             onStopTest = {},
             onLoadPublicList = {},
+            onServerListSheetOpen = {},
+            onServerListSheetDismiss = {},
+            onSelectPublicServer = {},
             onOpenAbout = {},
         )
     }
@@ -469,6 +516,9 @@ private fun SpeedTestScreenDarkRunningPreview() {
             onStartTest = {},
             onStopTest = {},
             onLoadPublicList = {},
+            onServerListSheetOpen = {},
+            onServerListSheetDismiss = {},
+            onSelectPublicServer = {},
             onOpenAbout = {},
         )
     }

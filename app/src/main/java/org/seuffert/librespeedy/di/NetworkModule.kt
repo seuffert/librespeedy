@@ -29,16 +29,24 @@ object NetworkModule {
 
     /**
      * Provides the production [DnsResolver] that delegates to
-     * [InetAddress.getAllByName].  Any exception (NXDOMAIN, timeout, …) is
-     * caught and reported as a failed lookup so the loader can filter silently.
+     * [InetAddress.getAllByName].
+     *
+     * Returns the full list of resolved addresses on success so that
+     * [org.seuffert.librespeedy.PublicServerListLoader.filterByDns] can capture
+     * the first address and store it in
+     * [org.seuffert.librespeedy.ResolvedServerBackend.resolvedIp] for the
+     * upcoming MaxMind GeoLite2 country-lookup iteration.
+     *
+     * Any exception (NXDOMAIN, network error, timeout, …) is caught and returned
+     * as `null` so the loader can drop the server silently.
      */
     @Provides
     @Singleton
     fun provideDnsResolver(): DnsResolver = DnsResolver { hostname ->
         try {
-            InetAddress.getAllByName(hostname).isNotEmpty()
+            InetAddress.getAllByName(hostname).toList().takeIf { it.isNotEmpty() }
         } catch (_: Exception) {
-            false
+            null
         }
     }
 

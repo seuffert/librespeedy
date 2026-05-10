@@ -32,6 +32,33 @@ data class ResolvedServerBackend(
      * Use this to rank servers by latency and pre-select the fastest one.
      */
     val pingMs: Long? = null,
+    /**
+     * First IP address resolved from the server's hostname during the DNS filter step
+     * ([org.seuffert.librespeedy.PublicServerListLoader.filterByDns]), stored as a
+     * dotted-decimal or colon-separated string (e.g. "93.184.216.34" or "2606:2800::1").
+     *
+     * `null` for manually entered custom servers or if population was skipped.
+     *
+     * **Upcoming use**: this IP is the primary input for the MaxMind GeoLite2
+     * country-lookup integration.  Once that iteration lands, [countryCode] will be
+     * derived from this value.  The server-selection sheet already has a flag
+     * placeholder slot that will render the real flag emoji as soon as [countryCode]
+     * is non-null.
+     */
+    val resolvedIp: String? = null,
+    /**
+     * ISO 3166-1 alpha-2 country code for the server's location (e.g. "DE", "US").
+     *
+     * **Always `null` in this release.**
+     *
+     * Will be populated by the MaxMind GeoLite2 integration in a future iteration.
+     * The server-selection UI already renders a "🌐" placeholder in the flag slot
+     * and will switch to the real country flag emoji automatically once this field
+     * is non-null — no further UI changes required.
+     *
+     * Derived from [resolvedIp] via an offline GeoLite2 database lookup.
+     */
+    val countryCode: String? = null,
 )
 
 object ServerBackendResolver {
@@ -47,6 +74,17 @@ object ServerBackendResolver {
         id: Int? = null,
         sponsorName: String? = null,
         sponsorURL: String? = null,
+        /**
+         * First resolved IP for this server; passed through from
+         * [org.seuffert.librespeedy.PublicServerListLoader.filterByDns].
+         * `null` for custom servers.
+         */
+        resolvedIp: String? = null,
+        /**
+         * ISO 3166-1 alpha-2 country code placeholder.  Always `null` until the
+         * MaxMind GeoLite2 integration is added.
+         */
+        countryCode: String? = null,
     ): ResolvedServerBackend {
         val normalizedBaseUrl = normalizeBaseUrl(rawBaseUrl)
         return ResolvedServerBackend(
@@ -61,6 +99,8 @@ object ServerBackendResolver {
             id = id,
             sponsorName = sponsorName,
             sponsorURL = sponsorURL,
+            resolvedIp = resolvedIp,
+            countryCode = countryCode,
         )
     }
 

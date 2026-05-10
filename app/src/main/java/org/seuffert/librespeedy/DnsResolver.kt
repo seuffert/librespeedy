@@ -2,6 +2,8 @@
                          // and implicit SAM conversion; the IDE can't trace either.
 package org.seuffert.librespeedy
 
+import java.net.InetAddress
+
 /**
  * Abstraction over DNS hostname resolution, injected into [PublicServerListLoader].
  *
@@ -9,8 +11,13 @@ package org.seuffert.librespeedy
  * unit tests without spinning up a real network.
  *
  * The production implementation is provided by
- * [org.seuffert.librespeedy.di.NetworkModule] and delegates
- * to [java.net.InetAddress].
+ * [org.seuffert.librespeedy.di.NetworkModule] and delegates to
+ * [InetAddress.getAllByName].
+ *
+ * The return type was changed from `Boolean` to `List<InetAddress>?` so that
+ * [PublicServerListLoader.filterByDns] can capture the first resolved address and
+ * store it in [ResolvedServerBackend.resolvedIp].  That IP will be fed into the
+ * MaxMind GeoLite2 database in a future iteration to derive country codes.
  */
 fun interface DnsResolver {
     /**
@@ -19,9 +26,10 @@ fun interface DnsResolver {
      * **This call is blocking** and must only be invoked from a thread/coroutine
      * context that allows blocking I/O (e.g. [kotlinx.coroutines.Dispatchers.IO]).
      *
-     * @return `true` if at least one address was resolved successfully,
-     *   `false` on any failure (NXDOMAIN, network error, timeout, …).
+     * @return A non-empty list of resolved [InetAddress] objects on success, or
+     *   `null` (and also treated as failure if the list is empty) when resolution
+     *   fails for any reason (NXDOMAIN, network error, timeout, …).
      */
     @Suppress("unused") // called through the injected instance in PublicServerListLoader
-    fun lookup(hostname: String): Boolean
+    fun lookup(hostname: String): List<InetAddress>?
 }
