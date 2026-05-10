@@ -31,10 +31,12 @@
 - `PROTOCOL_OVERHEAD_FACTOR = 1.05` is applied to calculated throughput values.
 - Download starts with `DOWNLOAD_STREAMS_START = 4`, ramps to `DOWNLOAD_STREAMS_MAX = 8` with `STREAM_SPAWN_DELAY_MS = 1000`.
 - Upload starts with `UPLOAD_STREAMS_START = 1`, then doubles active streams only when all active streams produce throughput, up to `UPLOAD_STREAMS_MAX = 4`.
-- Upload warmup:
-  - max warmup window `UPLOAD_WARMUP_MAX_MS = 5000`
-  - warmup is skipped early when measured throughput exceeds `UPLOAD_WARMUP_SKIP_MBPS = 1.0`
-  - warmup is excluded from measured upload duration and upload chart samples
+- Upload warmup and ramp-exclusion pipeline (all three stages report `isWarmup = true` to the UI):
+  1. **Warmup** — bytes flow but are not counted. Ends early when interval throughput exceeds `UPLOAD_WARMUP_SKIP_MBPS = 1.0`, or hard-capped at `UPLOAD_WARMUP_MAX_MS = 5000`.
+  2. **Ramp exclusion** — an additional `UPLOAD_RAMP_EXCLUSION_MS = 1500` ms after the warmup condition fires, allowing TCP slow-start to reach steady state and the OS send-buffer fill burst to drain before the measurement baseline is captured.
+  3. **Measurement** — `metricStartBytes` / `metricStartTime` are snapped here; the hard deadline is `warmupDeadline + UPLOAD_RAMP_EXCLUSION_MS + durationSeconds * 1000` to preserve the full measurement window in the worst case.
+- Per-stream byte budget: the first `UPLOAD_STREAM_WARMUP_BYTES = 256 * 1024` bytes written by each stream are discarded from `totalBytes` before they are counted. This neutralises the initial OS send-buffer fill burst for streams that activate during the measurement phase (adaptive ramp-up, streams 2 and 4). Streams that consume their budget before the baseline is captured are doubly excluded.
+- Upload chart samples use an EMA of per-500ms interval Mbps (`UPLOAD_EMA_ALPHA = 0.35`), seeded only after the measurement baseline is captured. The `onProgress` callback carries both the stable cumulative `calculatedMbps` (used for the metric card) and the EMA-smoothed `intervalChartMbps` (used for chart samples). The final returned value is always the cumulative average.
 
 ## UI and UX conventions
 - Keep composables grouped by package (`ui/screen/`, `ui/components/`, `ui/about/`).
@@ -66,12 +68,12 @@
 - Debug APK: `./gradlew :app:assembleDebug`
 - Unit tests: `./gradlew :app:testDebugUnitTest`
 - Smoke check: `./gradlew :app:testDebugUnitTest :app:assembleDebug`
-- Current unit test suite size is around low-20s and covers engine/viewmodel behavior.
+- Current unit test suite size is around mid-20s and covers engine/viewmodel behavior.
 
 ## Editing checklist for contributors/agents
 - NEVER commit secrets, API keys, or sensitive information to the repository. If you need to use such information, use environment variables or secure vaults and ensure they are not hardcoded in the codebase. Always follow security best practices when handling sensitive data.
 - When you have a finished plan to make code changes, ask me first to execute the plan, providing a short summary what your changes will include. You may always discuss code concepts, architecture, and design patterns in detail. If you do generate code, make sure it is well-documented, follows best practices, and is relevant to the question at hand. Always explain your code and the reasoning behind it.
-- If you touch benchmark logic, review both `SpeedTestEngine.kt` and `SpeedTestViewModel.kt`. The benchmark constants in `SpeedTestEngine.Companion` (`PROTOCOL_OVERHEAD_FACTOR`, stream counts, timing values, warmup thresholds) are empirically tuned — do not modify them without explicit instruction and justification.
+- If you touch benchmark logic, review both `SpeedTestEngine.kt` and `SpeedTestViewModel.kt`. The benchmark constants in `SpeedTestEngine.Companion` (`PROTOCOL_OVERHEAD_FACTOR`, stream counts, timing values, warmup thresholds, `UPLOAD_RAMP_EXCLUSION_MS`, `UPLOAD_STREAM_WARMUP_BYTES`, `UPLOAD_EMA_ALPHA`) are empirically tuned — do not modify them without explicit instruction and justification.
 - If you touch reachability or URL handling, preserve debounce and dual-stack probes. URL normalization and endpoint logic lives in `ServerBackend.kt`, not in `SpeedTestEngine`.
 - If you touch DI setup, verify:
   - `LibreSpeedyApp`
