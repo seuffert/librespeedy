@@ -26,6 +26,21 @@
   - `getIP.php` for IP/ISP data
 - IPv4/IPv6 paths are independent via dedicated OkHttp clients with DNS filtering.
 
+## Public server list
+- `PublicServerListLoader` fetches the official list from `https://librespeed.org/backend-servers/servers.php`.
+- Load pipeline: HTTP GET → JSON parse → parallel DNS filter (`DNS_CONCURRENCY = 8`) → parallel latency probe (`PING_CONCURRENCY = 5`). Servers failing either step are excluded.
+- `DnsResolver` is a `fun interface` injected via Hilt. Production implementation: `InetAddress.getAllByName(hostname).toList()`. Returns `List<InetAddress>?` (null = failed). The first resolved address is stored as `ResolvedServerBackend.resolvedIp` — primary input for the future MaxMind GeoLite2 country-lookup iteration.
+- `Pinger` is a `fun interface` injected via Hilt. Production implementation in `di/NetworkModule.kt` uses a dedicated `OkHttpClient` with 3 s connect/read, 4 s call timeout. **Warmup-then-measure pattern**: one unmetered GET establishes TCP + TLS; a second timed GET on the warm keep-alive socket records the RTT. This yields values comparable to `measurePing()` (not 3–4× inflated by handshake overhead).
+- `ResolvedServerBackend` carries two geo-lookup fields: `resolvedIp: String?` (populated after DNS filter) and `countryCode: String?` (always `null` until MaxMind is integrated). `countryFlagEmoji(countryCode)` in `ServerSelectionSheet.kt` converts a non-null ISO 3166-1 alpha-2 code to a flag emoji automatically.
+- All `SpeedTestEngine` public methods accept `preResolvedBackend: ResolvedServerBackend?`. When non-null the backend is used as-is, preserving any custom endpoint overrides (`dlURL`, `ulURL`, `pingURL`, `getIpURL`) from the public list. Never re-resolve from the raw URL when a `ResolvedServerBackend` is already available.
+- `SpeedTestViewModel` stores `publicServerList`, `selectedPublicServer`, and `isServerListSheetOpen` in `SpeedTestUiState`. Public server selections are **not** persisted to `SharedPreferences` — the list is fetched fresh each session; the `ResolvedServerBackend` cannot be reconstructed from the URL alone.
+
+## Server selection UI conventions
+- Server list is rendered as a `ModalBottomSheet` (`ui/components/ServerSelectionSheet.kt`), sorted ascending by `pingMs`.
+- Ping badge colours: ≤ 50 ms → `MaterialTheme.colorScheme.primary` (green in default theme) / ≤ 150 ms → secondary / > 150 ms → error.
+- Leading slot per row: `countryFlagEmoji(server.countryCode)` — shows 🌐 now, real flag once MaxMind populates `countryCode`.
+- When a public server is selected the URL `OutlinedTextField` transforms in-place (`readOnly = true`, label = "Selected server", leading icon = flag, trailing icon = ×). No `supportingText` — avoids layout shift. Tapping × calls `onServerUrlChange("")` which clears `selectedPublicServer` via existing ViewModel logic.
+
 ## Throughput and measurement behavior
 - HTTP layer is benchmark-tuned (forced HTTP/1.1, elevated dispatcher limits, large connection pool).
 - `PROTOCOL_OVERHEAD_FACTOR = 1.05` is applied to calculated throughput values.
@@ -68,13 +83,16 @@
 - Debug APK: `./gradlew :app:assembleDebug`
 - Unit tests: `./gradlew :app:testDebugUnitTest`
 - Smoke check: `./gradlew :app:testDebugUnitTest :app:assembleDebug`
-- Current unit test suite size is around mid-20s and covers engine/viewmodel behavior.
+- Current unit test suite size is **51** and covers engine, viewmodel, and public server list loader behaviour.
 
 ## Editing checklist for contributors/agents
 - NEVER commit secrets, API keys, or sensitive information to the repository. If you need to use such information, use environment variables or secure vaults and ensure they are not hardcoded in the codebase. Always follow security best practices when handling sensitive data.
 - When you have a finished plan to make code changes, ask me first to execute the plan, providing a short summary what your changes will include. You may always discuss code concepts, architecture, and design patterns in detail. If you do generate code, make sure it is well-documented, follows best practices, and is relevant to the question at hand. Always explain your code and the reasoning behind it.
 - If you touch benchmark logic, review both `SpeedTestEngine.kt` and `SpeedTestViewModel.kt`. The benchmark constants in `SpeedTestEngine.Companion` (`PROTOCOL_OVERHEAD_FACTOR`, stream counts, timing values, warmup thresholds, `UPLOAD_RAMP_EXCLUSION_MS`, `UPLOAD_STREAM_WARMUP_BYTES`, `UPLOAD_EMA_ALPHA`) are empirically tuned — do not modify them without explicit instruction and justification.
 - If you touch reachability or URL handling, preserve debounce and dual-stack probes. URL normalization and endpoint logic lives in `ServerBackend.kt`, not in `SpeedTestEngine`.
+- If you touch `DnsResolver` or `Pinger`, update both the production implementation in `di/NetworkModule.kt` **and** all fakes in `PublicServerListLoaderTest.kt` and related tests. `DnsResolver` returns `List<InetAddress>?` (not `Boolean`).
+- If you touch the public server list latency probe, preserve the warmup-then-measure pattern in `NetworkModule.providePinger()`. A cold-start single probe inflates RTT by 3–4× due to TCP + TLS handshake overhead.
+- If you touch `ResolvedServerBackend`, check all callers of `ServerBackendResolver.resolve()` and any `.copy()` chains that might miss new fields.
 - If you touch DI setup, verify:
   - `LibreSpeedyApp`
   - `@AndroidEntryPoint` on `MainActivity`

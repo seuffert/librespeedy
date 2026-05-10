@@ -24,6 +24,7 @@ It measures ping, jitter, download, and upload with a privacy-first design and a
 - Protocol-overhead adjusted throughput display (raw + calculated values in state/tests).
 - Reachability checks for both IPv4 and IPv6 before test start.
 - Automatic test stop and re-check when Android reports real network transitions.
+- **Public server list** — browse and select from the official librespeed.org sponsored servers, sorted by ping, via a `ModalBottomSheet`. Custom backend endpoint overrides are fully preserved. Country-flag slot is ready for MaxMind GeoLite2 integration.
 
 ## Requirements
 
@@ -52,9 +53,10 @@ Then install the APK on your Android device.
 ## Quick Start
 
 1. Open the app.
-2. Enter your LibreSpeed server URL.
-3. Wait for IPv4/IPv6 reachability checks.
-4. Start an IPv4 or IPv6 test.
+2. **Enter a server URL manually**, or tap the 🌐 globe button to load the official public LibreSpeed server list.
+3. If using the public list: pick a server from the sheet (sorted by ping). The URL field transforms in-place to show the server name; tap × to deselect.
+4. Wait for IPv4/IPv6 reachability checks.
+5. Start an IPv4 or IPv6 test.
 
 ## Development
 
@@ -75,10 +77,14 @@ This project was developed with AI coding assistance. All AI-generated code was 
 
 ### Project Layout (High Level)
 
-- `app/src/main/java/org/seuffert/net/librespeedy/SpeedTestViewModel.kt`: orchestration and UI state.
-- `app/src/main/java/org/seuffert/net/librespeedy/SpeedTestEngine.kt`: networking and benchmark logic.
-- `app/src/main/java/org/seuffert/net/librespeedy/ui/screen/`: app screens.
-- `app/src/main/java/org/seuffert/net/librespeedy/ui/components/`: reusable Compose components.
+- `SpeedTestViewModel.kt`: orchestration and UI state.
+- `SpeedTestEngine.kt`: networking and benchmark logic.
+- `ServerBackend.kt`: URL normalisation, endpoint resolution, `ResolvedServerBackend`.
+- `PublicServerListLoader.kt`: fetches, parses, DNS-validates, and latency-probes the public server list.
+- `DnsResolver.kt` / `Pinger.kt`: injectable interfaces for DNS and latency probing (facilitates unit testing without network).
+- `di/NetworkModule.kt`: Hilt providers for `OkHttpClient`, `DnsResolver`, `Pinger`.
+- `ui/screen/`: app screens (`SpeedTestScreen.kt`, `LibreSpeedyAppRoot.kt`).
+- `ui/components/`: reusable Compose components (`MetricCard.kt`, `SpeedBandwidthChart.kt`, `ServerSelectionSheet.kt`).
 
 ## CI and Infrastructure
 
