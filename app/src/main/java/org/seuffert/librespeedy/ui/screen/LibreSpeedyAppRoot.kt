@@ -12,9 +12,15 @@ fun LibreSpeedyAppRoot() {
     var showAbout by rememberSaveable { mutableStateOf(false) }
 
     if (showAbout) {
-        AboutScreen(onBack = { showAbout = false })
+        AboutScreen(onBack = {
+            @Suppress("AssignedValueIsNeverRead")
+            showAbout = false
+        })
     } else {
-        SpeedTestScreen(onOpenAbout = { showAbout = true })
+        SpeedTestScreen(onOpenAbout = {
+            @Suppress("AssignedValueIsNeverRead")
+            showAbout = true
+        })
     }
 }
 

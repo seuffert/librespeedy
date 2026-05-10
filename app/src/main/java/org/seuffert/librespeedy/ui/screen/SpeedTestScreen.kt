@@ -170,7 +170,6 @@ private fun SpeedTestScreenContent(
                                         TestPhase.PING -> stringResource(R.string.measuring_ping)
                                         TestPhase.DOWNLOAD -> stringResource(R.string.testing_download)
                                         TestPhase.UPLOAD -> stringResource(R.string.testing_upload)
-                                        else -> ""
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
