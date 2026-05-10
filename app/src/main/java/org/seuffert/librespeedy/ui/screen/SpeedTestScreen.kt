@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.NetworkPing
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -71,6 +73,7 @@ fun SpeedTestScreen(
         onServerUrlChange = viewModel::onServerUrlChange,
         onStartTest = viewModel::startTest,
         onStopTest = viewModel::stopTest,
+        onLoadPublicList = viewModel::loadPublicServerList,
         onOpenAbout = onOpenAbout,
     )
 }
@@ -82,6 +85,7 @@ private fun SpeedTestScreenContent(
     onServerUrlChange: (String) -> Unit,
     onStartTest: (Boolean) -> Unit,
     onStopTest: () -> Unit,
+    onLoadPublicList: () -> Unit,
     onOpenAbout: () -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
@@ -115,22 +119,48 @@ private fun SpeedTestScreenContent(
                     .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                OutlinedTextField(
-                    value = state.serverUrl,
-                    onValueChange = onServerUrlChange,
-                    label = { Text(stringResource(R.string.server_url)) },
-                    placeholder = { Text(stringResource(R.string.server_url_placeholder)) },
-                    singleLine = true,
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Uri,
-                        imeAction = ImeAction.Done,
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onDone = { focusManager.clearFocus() },
-                    ),
-                    enabled = !isRunning,
-                )
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    OutlinedTextField(
+                        value = state.serverUrl,
+                        onValueChange = onServerUrlChange,
+                        label = { Text(stringResource(R.string.server_url)) },
+                        placeholder = { Text(stringResource(R.string.server_url_placeholder)) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Uri,
+                            imeAction = ImeAction.Done,
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = { focusManager.clearFocus() },
+                        ),
+                        enabled = !isRunning,
+                    )
+
+                    // Load public server list button
+                    IconButton(
+                        onClick = onLoadPublicList,
+                        enabled = !isRunning && !state.isLoadingPublicList,
+                    ) {
+                        if (state.isLoadingPublicList) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Public,
+                                contentDescription = stringResource(R.string.public_server_list_load_cd),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
 
                 Spacer(Modifier.height(16.dp))
 
@@ -390,6 +420,7 @@ private fun SpeedTestScreenPreview() {
             onServerUrlChange = {},
             onStartTest = {},
             onStopTest = {},
+            onLoadPublicList = {},
             onOpenAbout = {},
         )
     }
@@ -437,8 +468,11 @@ private fun SpeedTestScreenDarkRunningPreview() {
             onServerUrlChange = {},
             onStartTest = {},
             onStopTest = {},
+            onLoadPublicList = {},
             onOpenAbout = {},
         )
     }
 }
+
+
 

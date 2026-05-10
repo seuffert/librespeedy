@@ -70,4 +70,10 @@
     <string name="about_librespeed_logo">LibreSpeed Logo</string>
     <string name="stop_ipv4_test">Stop IPv4 test</string>
     <string name="stop_ipv6_test">Stop IPv6 test</string>
+    <string name="public_server_list_load_cd">Load public server list</string>
+    <string name="public_server_list_loading">Loading public server list…</string>
+    <string name="public_server_list_dns_checking">Checking DNS: %1$d / %2$d</string>
+    <string name="public_server_list_pinging">Pinging: %1$d / %2$d</string>
+    <string name="public_server_list_loaded">%1$d of %2$d servers reachable</string>
+    <string name="public_server_list_error">Failed to load server list: %1$s</string>
 </resources>

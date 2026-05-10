@@ -19,6 +19,19 @@ data class ResolvedServerBackend(
     val uploadUrl: HttpUrl,
     val pingUrl: HttpUrl,
     val getIpUrl: HttpUrl,
+    /** Numeric server ID from the public LibreSpeed server list; null for custom servers. */
+    val id: Int? = null,
+    /** Name of the sponsor as provided by the public server list; null for custom servers. */
+    val sponsorName: String? = null,
+    /** URL of the sponsor as provided by the public server list; null if unset or custom server. */
+    val sponsorURL: String? = null,
+    /**
+     * Round-trip time to the server's [pingUrl] endpoint in milliseconds,
+     * measured once after the public server list is loaded and DNS-validated.
+     * `null` for custom servers or if the probe failed / timed out.
+     * Use this to rank servers by latency and pre-select the fastest one.
+     */
+    val pingMs: Long? = null,
 )
 
 object ServerBackendResolver {
@@ -31,6 +44,9 @@ object ServerBackendResolver {
         name: String,
         rawBaseUrl: String,
         endpointOverrides: ServerEndpointOverrides = ServerEndpointOverrides(),
+        id: Int? = null,
+        sponsorName: String? = null,
+        sponsorURL: String? = null,
     ): ResolvedServerBackend {
         val normalizedBaseUrl = normalizeBaseUrl(rawBaseUrl)
         return ResolvedServerBackend(
@@ -42,6 +58,9 @@ object ServerBackendResolver {
             uploadUrl = resolveEndpoint(normalizedBaseUrl, endpointOverrides.upload, DEFAULT_UPLOAD_ENDPOINT),
             pingUrl = resolveEndpoint(normalizedBaseUrl, endpointOverrides.ping, DEFAULT_PING_ENDPOINT),
             getIpUrl = resolveEndpoint(normalizedBaseUrl, endpointOverrides.getIp, DEFAULT_GET_IP_ENDPOINT),
+            id = id,
+            sponsorName = sponsorName,
+            sponsorURL = sponsorURL,
         )
     }
 

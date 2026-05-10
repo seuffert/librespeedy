@@ -50,12 +50,15 @@ data class SpeedTestUiState(
     val checkingReachability: Boolean = false,
     val downloadSamples: List<BandwidthSample> = emptyList(),
     val uploadSamples: List<BandwidthSample> = emptyList(),
+    /** True while the public LibreSpeed server list is being fetched. */
+    val isLoadingPublicList: Boolean = false,
 )
 
 @HiltViewModel
 class SpeedTestViewModel @Inject constructor(
     application: Application,
-    private val engine: SpeedTestEngine
+    private val engine: SpeedTestEngine,
+    private val publicServerListLoader: PublicServerListLoader,
 ) : AndroidViewModel(application) {
 
     private val prefs = application.getSharedPreferences("librespeedy", Context.MODE_PRIVATE)
@@ -66,6 +69,7 @@ class SpeedTestViewModel @Inject constructor(
 
     private var testJob: Job? = null
     private var reachabilityJob: Job? = null
+    private var serverListJob: Job? = null
     private val connectivityManager = application.getSystemService(ConnectivityManager::class.java)
     private var ignoreFirstNetworkCallback = true
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
@@ -124,8 +128,81 @@ class SpeedTestViewModel @Inject constructor(
         checkServerUrl(fromNetworkChange = true)
     }
 
-    private fun checkServerUrl(fromNetworkChange: Boolean = false) {
-        val url = _state.value.serverUrl.trim()
+    /**
+     * Fetches the official sponsored public LibreSpeed server list and reflects
+     * progress and outcome in [state].statusText.  Only one fetch can be in-flight
+     * at a time; a second tap while loading is a no-op (the button is disabled in
+     * the UI, but the guard here makes the VM safe regardless).
+     */
+    fun loadPublicServerList() {
+        if (_state.value.isLoadingPublicList) return
+        serverListJob?.cancel()
+        serverListJob = viewModelScope.launch {
+            Log.d(TAG, "loadPublicServerList() started")
+            _state.update {
+                it.copy(
+                    isLoadingPublicList = true,
+                    statusText = getApplication<Application>().getString(R.string.public_server_list_loading),
+                )
+            }
+            try {
+                val result = publicServerListLoader.load(
+                    onDnsProgress = { checked, total ->
+                        Log.d(TAG, "loadPublicServerList() DNS progress: $checked/$total")
+                        _state.update {
+                            it.copy(
+                                statusText = getApplication<Application>().getString(
+                                    R.string.public_server_list_dns_checking,
+                                    checked,
+                                    total,
+                                ),
+                            )
+                        }
+                    },
+                    onPingProgress = { checked, total ->
+                        Log.d(TAG, "loadPublicServerList() ping progress: $checked/$total")
+                        _state.update {
+                            it.copy(
+                                statusText = getApplication<Application>().getString(
+                                    R.string.public_server_list_pinging,
+                                    checked,
+                                    total,
+                                ),
+                            )
+                        }
+                    },
+                )
+                Log.d(TAG, "loadPublicServerList() success: ${result.servers.size}/${result.totalParsed} servers passed DNS")
+                _state.update {
+                    it.copy(
+                        isLoadingPublicList = false,
+                        statusText = getApplication<Application>().getString(
+                            R.string.public_server_list_loaded,
+                            result.servers.size,
+                            result.totalParsed,
+                        ),
+                    )
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                Log.d(TAG, "loadPublicServerList() cancelled")
+                _state.update { it.copy(isLoadingPublicList = false) }
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "loadPublicServerList() failed: ${e.message}", e)
+                _state.update {
+                    it.copy(
+                        isLoadingPublicList = false,
+                        statusText = getApplication<Application>().getString(
+                            R.string.public_server_list_error,
+                            e.message,
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    private fun checkServerUrl(fromNetworkChange: Boolean = false) {        val url = _state.value.serverUrl.trim()
         Log.d(TAG, "checkServerUrl(fromNetworkChange=$fromNetworkChange) called with: '$url'")
         if (url.isBlank()) {
             Log.d(TAG, "URL is blank, disabling reachability")

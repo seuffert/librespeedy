@@ -30,6 +30,7 @@ class SpeedTestViewModelTest {
 
     private val application = mockk<Application>(relaxed = true)
     private val engine = mockk<SpeedTestEngine>(relaxed = true)
+    private val publicServerListLoader = mockk<PublicServerListLoader>(relaxed = true)
     private val sharedPrefs = mockk<SharedPreferences>(relaxed = true)
     private val prefsEditor = mockk<SharedPreferences.Editor>(relaxed = true)
     private val testDispatcher = StandardTestDispatcher()
@@ -60,7 +61,7 @@ class SpeedTestViewModelTest {
 
     @Test
     fun `onServerUrlChange should update state and trigger reachability`() = runTest {
-        val viewModel = SpeedTestViewModel(application, engine)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
         val newUrl = "https://newserver.com"
         
         coEvery { engine.checkReachability(newUrl, false) } returns ReachabilityResult.Success
@@ -89,7 +90,7 @@ class SpeedTestViewModelTest {
 
     @Test
     fun `stopTest should reset phase to IDLE`() = runTest {
-        val viewModel = SpeedTestViewModel(application, engine)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
 
         // Mocking strings for stopTest
         every { application.getString(R.string.test_stopped) } returns "Stopped"
@@ -103,7 +104,7 @@ class SpeedTestViewModelTest {
 
     @Test
     fun `onServerUrlChange with blank URL should disable reachability and clear status`() = runTest {
-        val viewModel = SpeedTestViewModel(application, engine)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
 
         // First set a URL with reachability
         val url = "https://server.com"
@@ -126,7 +127,7 @@ class SpeedTestViewModelTest {
 
     @Test
     fun `reachability check should show specific error for dns failure`() = runTest {
-        val viewModel = SpeedTestViewModel(application, engine)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
         val url = "https://invalid-domain-that-does-not-exist.com"
 
         coEvery { engine.checkReachability(url, false) } returns ReachabilityResult.DnsResolutionFailed
@@ -144,7 +145,7 @@ class SpeedTestViewModelTest {
 
     @Test
     fun `reachability check should show specific error for connection timeout`() = runTest {
-        val viewModel = SpeedTestViewModel(application, engine)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
         val url = "https://server.example.com"
 
         coEvery { engine.checkReachability(url, false) } returns ReachabilityResult.ConnectionTimeout
@@ -185,7 +186,7 @@ class SpeedTestViewModelTest {
             30.0 to 31.5
         }
 
-        val viewModel = SpeedTestViewModel(application, engine)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
         viewModel.onServerUrlChange(url)
         advanceUntilIdle()
 
@@ -199,7 +200,7 @@ class SpeedTestViewModelTest {
 
     @Test
     fun `onServerUrlChange should populate ip info from reachability ips`() = runTest {
-        val viewModel = SpeedTestViewModel(application, engine)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
         val url = "https://server.com"
 
         coEvery { engine.checkReachability(url, false) } returns ReachabilityResult.SuccessWithIp("198.51.100.7")
@@ -216,7 +217,7 @@ class SpeedTestViewModelTest {
 
     @Test
     fun `onServerUrlChange should fallback to fetchIpInfo for preflight ips`() = runTest {
-        val viewModel = SpeedTestViewModel(application, engine)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
         val url = "https://server.com"
 
         coEvery { engine.checkReachability(url, false) } returns ReachabilityResult.Success
@@ -233,7 +234,7 @@ class SpeedTestViewModelTest {
 
     @Test
     fun `onSystemNetworkChanged should show status and trigger debounced recheck`() = runTest {
-        val viewModel = SpeedTestViewModel(application, engine)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
         val url = "https://server.com"
 
         every { application.getString(R.string.network_changed_rechecking) } returns "Network changed"

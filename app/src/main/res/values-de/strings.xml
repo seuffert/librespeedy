@@ -71,4 +71,10 @@
     <string name="about_librespeed_logo">LibreSpeed-Logo</string>
     <string name="stop_ipv4_test">IPv4-Test stoppen</string>
     <string name="stop_ipv6_test">IPv6-Test stoppen</string>
+    <string name="public_server_list_load_cd">Öffentliche Serverliste laden</string>
+    <string name="public_server_list_loading">Öffentliche Serverliste wird geladen…</string>
+    <string name="public_server_list_dns_checking">DNS-Prüfung: %1$d / %2$d</string>
+    <string name="public_server_list_pinging">Ping-Test: %1$d / %2$d</string>
+    <string name="public_server_list_loaded">%1$d von %2$d Servern erreichbar</string>
+    <string name="public_server_list_error">Serverliste konnte nicht geladen werden: %1$s</string>
 </resources>
