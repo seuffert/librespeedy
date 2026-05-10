@@ -1,0 +1,51 @@
+# Changelog
+
+All notable changes to LibreSpeedy are documented here.
+
+## [0.3.7] – 2026-05-10
+
+- Fix: reduce early bandwidth measurement bump during upload ramp-up
+- Bandwidth chart: upload y-axis can be toggled independently from the download y-axis
+- AI-assisted development disclosed in About screen and project files
+
+## [0.3.5] – 2026
+
+- Upgrade Android Gradle Plugin to 9.2.1
+
+## [0.3.4] – 2026
+
+- Improved edge-to-edge window inset handling
+- Add GitLab for Open Source Program acknowledgment to About screen
+
+## [0.3.3]
+
+- Add Google Play Store link to About screen
+
+## [0.3.1]
+
+- Change app package name to `org.seuffert.librespeedy`
+- Add privacy policy
+
+## [0.2.4]
+
+- Custom LibreSpeed backend URL support
+- Adaptive upload stream ramp-up
+- UI layout fixes
+
+## [0.2.1]
+
+- German and Spanish localization
+
+## [0.2.0]
+
+- About screen
+
+## [0.1.1] – Initial release
+
+- Ping, jitter, download, and upload speed test
+- Separate IPv4 and IPv6 test paths
+- Live bandwidth chart with adaptive y-axis scaling
+- Reachability check before test start
+- Automatic test stop on network change
+
+
