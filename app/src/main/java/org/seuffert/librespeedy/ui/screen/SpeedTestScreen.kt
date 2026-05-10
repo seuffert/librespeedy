@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Info
@@ -60,6 +61,7 @@ import org.seuffert.librespeedy.TestPhase
 import org.seuffert.librespeedy.ui.components.MetricCard
 import org.seuffert.librespeedy.ui.components.ServerSelectionSheet
 import org.seuffert.librespeedy.ui.components.SpeedBandwidthChart
+import org.seuffert.librespeedy.ui.components.countryFlagEmoji
 import org.seuffert.librespeedy.ui.theme.LibreSpeedyTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -144,34 +146,65 @@ private fun SpeedTestScreenContent(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    OutlinedTextField(
-                        value = state.serverUrl,
-                        onValueChange = onServerUrlChange,
-                        label = { Text(stringResource(R.string.server_url)) },
-                        placeholder = { Text(stringResource(R.string.server_url_placeholder)) },
-                        // When a public server is selected, show its name below the URL
-                        // field so the user knows which server is active without having to
-                        // read a raw URL.  Editing the field clears the selection.
-                        supportingText = state.selectedPublicServer?.let { server ->
-                            {
+                    // Option A: the text field transforms in-place when a public server is
+                    // selected, showing the server name instead of the raw URL.  This avoids
+                    // the layout-shift that `supportingText` introduces.  Tapping × clears
+                    // the selection and returns the field to normal URL-entry mode.
+                    val selectedServer = state.selectedPublicServer
+                    if (selectedServer != null) {
+                        // ---- Selected-server mode ----
+                        // Display the server name; the field is read-only.
+                        // Leading icon: country flag (🌐 until MaxMind GeoLite2 is wired up).
+                        // Trailing icon: × to deselect.
+                        OutlinedTextField(
+                            value = selectedServer.name,
+                            onValueChange = {},
+                            label = { Text(stringResource(R.string.server_selected_label)) },
+                            leadingIcon = {
                                 Text(
-                                    text = stringResource(R.string.server_list_selected_label, server.name),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
+                                    text = countryFlagEmoji(selectedServer.countryCode),
+                                    style = MaterialTheme.typography.titleMedium,
                                 )
-                            }
-                        },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Uri,
-                            imeAction = ImeAction.Done,
-                        ),
-                        keyboardActions = KeyboardActions(
-                            onDone = { focusManager.clearFocus() },
-                        ),
-                        enabled = !isRunning,
-                    )
+                            },
+                            trailingIcon = {
+                                IconButton(
+                                    onClick = {
+                                        focusManager.clearFocus()
+                                        // Clearing the URL also clears selectedPublicServer
+                                        // via onServerUrlChange() in the ViewModel.
+                                        onServerUrlChange("")
+                                    },
+                                    enabled = !isRunning,
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = stringResource(R.string.server_list_clear_selection_cd),
+                                    )
+                                }
+                            },
+                            readOnly = true,
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        // ---- URL-entry mode ----
+                        OutlinedTextField(
+                            value = state.serverUrl,
+                            onValueChange = onServerUrlChange,
+                            label = { Text(stringResource(R.string.server_url)) },
+                            placeholder = { Text(stringResource(R.string.server_url_placeholder)) },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Uri,
+                                imeAction = ImeAction.Done,
+                            ),
+                            keyboardActions = KeyboardActions(
+                                onDone = { focusManager.clearFocus() },
+                            ),
+                            enabled = !isRunning,
+                        )
+                    }
 
                     // Globe button:
                     //  • If a list is already loaded → open the selection sheet.

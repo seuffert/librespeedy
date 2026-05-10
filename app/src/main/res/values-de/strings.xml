@@ -81,5 +81,8 @@
     <string name="server_list_title">Server auswählen</string>
     <string name="server_list_subtitle">%1$d Server · nach Latenz sortiert</string>
     <string name="server_list_item_ping_ms">%1$d ms</string>
-    <string name="server_list_selected_label">📡 %1$s</string>
+    <!-- Label shown in the server URL field when a public server is selected (Option A: field transforms in-place) -->
+    <string name="server_selected_label">Ausgewählter Server</string>
+    <!-- Content description for the × button that clears the selected public server -->
+    <string name="server_list_clear_selection_cd">Serverauswahl aufheben</string>
 </resources>
