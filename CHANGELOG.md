@@ -2,6 +2,10 @@
 
 All notable changes to LibreSpeedy are documented here.
 
+## [0.4.3] – 2026-05-14
+
+- Show one-time disclaimer before loading the public server list for the first time
+
 ## [0.4.2] – 2026-05-11
 
 - Added official public server list selection via globe button
