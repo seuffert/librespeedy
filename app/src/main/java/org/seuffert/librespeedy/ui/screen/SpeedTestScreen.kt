@@ -59,6 +59,7 @@ import org.seuffert.librespeedy.SpeedTestUiState
 import org.seuffert.librespeedy.SpeedTestViewModel
 import org.seuffert.librespeedy.TestPhase
 import org.seuffert.librespeedy.ui.components.MetricCard
+import org.seuffert.librespeedy.ui.components.PublicServerDisclaimerDialog
 import org.seuffert.librespeedy.ui.components.ServerSelectionSheet
 import org.seuffert.librespeedy.ui.components.SpeedBandwidthChart
 import org.seuffert.librespeedy.ui.components.countryFlagEmoji
@@ -81,6 +82,8 @@ fun SpeedTestScreen(
         onServerListSheetOpen = viewModel::onServerListSheetOpen,
         onServerListSheetDismiss = viewModel::onServerListSheetDismiss,
         onSelectPublicServer = viewModel::onPublicServerSelected,
+        onDisclaimerAccepted = viewModel::onPublicServerDisclaimerAccepted,
+        onDisclaimerDismissed = viewModel::onPublicServerDisclaimerDismissed,
         onOpenAbout = onOpenAbout,
     )
 }
@@ -96,6 +99,8 @@ private fun SpeedTestScreenContent(
     onServerListSheetOpen: () -> Unit,
     onServerListSheetDismiss: () -> Unit,
     onSelectPublicServer: (ResolvedServerBackend) -> Unit,
+    onDisclaimerAccepted: () -> Unit,
+    onDisclaimerDismissed: () -> Unit,
     onOpenAbout: () -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
@@ -112,6 +117,14 @@ private fun SpeedTestScreenContent(
         },
         onDismiss = onServerListSheetDismiss,
     )
+
+    // One-time disclaimer dialog — shown before the first public server list load.
+    if (state.isPublicServerDisclaimerOpen) {
+        PublicServerDisclaimerDialog(
+            onAccept = onDisclaimerAccepted,
+            onDismiss = onDisclaimerDismissed,
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -502,6 +515,8 @@ private fun SpeedTestScreenPreview() {
             onServerListSheetOpen = {},
             onServerListSheetDismiss = {},
             onSelectPublicServer = {},
+            onDisclaimerAccepted = {},
+            onDisclaimerDismissed = {},
             onOpenAbout = {},
         )
     }
@@ -553,6 +568,8 @@ private fun SpeedTestScreenDarkRunningPreview() {
             onServerListSheetOpen = {},
             onServerListSheetDismiss = {},
             onSelectPublicServer = {},
+            onDisclaimerAccepted = {},
+            onDisclaimerDismissed = {},
             onOpenAbout = {},
         )
     }

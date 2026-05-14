@@ -50,6 +50,10 @@ class SpeedTestViewModelTest {
         every { application.getSystemService(ConnectivityManager::class.java) } returns null
         every { sharedPrefs.edit() } returns prefsEditor
         every { sharedPrefs.getString("server_url", "") } returns ""
+        // Treat all boolean preferences as already set (e.g. disclaimer acknowledged) so
+        // tests that exercise list-loading behaviour are not blocked by the disclaimer guard.
+        // Override per-key in individual tests that specifically need the unacknowledged state.
+        every { sharedPrefs.getBoolean(any(), any()) } returns true
         // Mock all getString calls to return deterministic values
         every { application.getString(any()) } returns "Mock"
         every { application.getString(any(), *anyVararg()) } returns "Mock"
@@ -371,5 +375,58 @@ class SpeedTestViewModelTest {
         assertFalse(viewModel.state.value.isServerListSheetOpen)
         // Selection must NOT be cleared by a dismiss.
         assertEquals(server, viewModel.state.value.selectedPublicServer)
+    }
+
+    // -------------------------------------------------------------------------
+    // Public server disclaimer
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `loadPublicServerList shows disclaimer when not yet acknowledged`() = runTest {
+        // Override setup so disclaimer has NOT been acknowledged.
+        every { sharedPrefs.getBoolean(any(), any()) } returns false
+
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+        viewModel.loadPublicServerList()
+
+        // Dialog must be open; list must NOT have started loading.
+        assertTrue(viewModel.state.value.isPublicServerDisclaimerOpen)
+        assertFalse(viewModel.state.value.isLoadingPublicList)
+        coVerify(exactly = 0) { publicServerListLoader.load(any(), any(), any()) }
+    }
+
+    @Test
+    fun `onPublicServerDisclaimerDismissed closes dialog without loading list`() = runTest {
+        every { sharedPrefs.getBoolean(any(), any()) } returns false
+
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+        viewModel.loadPublicServerList() // triggers dialog
+        assertTrue(viewModel.state.value.isPublicServerDisclaimerOpen)
+
+        viewModel.onPublicServerDisclaimerDismissed()
+
+        assertFalse(viewModel.state.value.isPublicServerDisclaimerOpen)
+        coVerify(exactly = 0) { publicServerListLoader.load(any(), any(), any()) }
+    }
+
+    @Test
+    fun `onPublicServerDisclaimerAccepted persists flag and loads list`() = runTest {
+        every { sharedPrefs.getBoolean(any(), any()) } returns false
+        val servers = listOf(makeServer("Fast", id = 1, pingMs = 10L))
+        coEvery { publicServerListLoader.load(any(), any(), any()) } returns
+            PublicServerListResult(servers = servers, totalParsed = 1)
+
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+        viewModel.loadPublicServerList() // triggers dialog
+        viewModel.onPublicServerDisclaimerAccepted()
+        advanceUntilIdle()
+
+        // Dialog must be closed.
+        assertFalse(viewModel.state.value.isPublicServerDisclaimerOpen)
+        // Acknowledgement flag must have been persisted.
+        verify { prefsEditor.putBoolean("public_server_disclaimer_ack", true) }
+        // List must have been loaded and sheet opened.
+        assertEquals(1, viewModel.state.value.publicServerList.size)
+        assertTrue(viewModel.state.value.isServerListSheetOpen)
     }
 }

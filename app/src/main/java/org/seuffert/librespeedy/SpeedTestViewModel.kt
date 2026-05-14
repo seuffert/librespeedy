@@ -71,6 +71,13 @@ data class SpeedTestUiState(
      * button (once a list is loaded) and cleared on dismiss or server selection.
      */
     val isServerListSheetOpen: Boolean = false,
+    /**
+     * When `true` the one-time public server disclaimer dialog is shown.
+     * Set before the first attempt to load the public server list; cleared when
+     * the user accepts or cancels. Once accepted the preference is persisted and
+     * this dialog is never shown again.
+     */
+    val isPublicServerDisclaimerOpen: Boolean = false,
 )
 
 @HiltViewModel
@@ -120,6 +127,7 @@ class SpeedTestViewModel @Inject constructor(
         private const val UPLOAD_STREAMS = 4
         private const val REACHABILITY_DEBOUNCE_MS = 1_000L
         private const val CHART_MAX_SAMPLES = 120
+        private const val PREFS_KEY_DISCLAIMER_ACKNOWLEDGED = "public_server_disclaimer_ack"
     }
 
     fun onServerUrlChange(url: String) {
@@ -206,6 +214,10 @@ class SpeedTestViewModel @Inject constructor(
      * automatically opens the server-selection sheet when at least one reachable
      * server was found.
      *
+     * On the very first call (per install) [SpeedTestUiState.isPublicServerDisclaimerOpen]
+     * is set to `true` instead of starting the load.  The load proceeds once the user
+     * accepts the disclaimer via [onPublicServerDisclaimerAccepted].
+     *
      * Only one fetch can be in-flight at a time; a second tap while loading is a
      * no-op (the button is disabled in the UI, but the guard here makes the VM
      * safe regardless).
@@ -216,9 +228,40 @@ class SpeedTestViewModel @Inject constructor(
     @Suppress("unused") // called via viewModel::loadPublicServerList in SpeedTestScreen
     fun loadPublicServerList() {
         if (_state.value.isLoadingPublicList) return
+        if (!prefs.getBoolean(PREFS_KEY_DISCLAIMER_ACKNOWLEDGED, false)) {
+            Log.d(TAG, "loadPublicServerList(): disclaimer not yet acknowledged, showing dialog")
+            _state.update { it.copy(isPublicServerDisclaimerOpen = true) }
+            return
+        }
+        doLoadPublicServerList()
+    }
+
+    /**
+     * Called when the user accepts the one-time public server disclaimer.
+     * Persists the acknowledgement, closes the dialog, and starts the load.
+     */
+    fun onPublicServerDisclaimerAccepted() {
+        Log.d(TAG, "onPublicServerDisclaimerAccepted(): persisting acknowledgement and loading list")
+        prefs.edit { putBoolean(PREFS_KEY_DISCLAIMER_ACKNOWLEDGED, true) }
+        _state.update { it.copy(isPublicServerDisclaimerOpen = false) }
+        doLoadPublicServerList()
+    }
+
+    /**
+     * Called when the user dismisses the public server disclaimer without accepting.
+     * Closes the dialog; the public server list is NOT loaded.
+     */
+    @Suppress("unused") // called via viewModel::onPublicServerDisclaimerDismissed in SpeedTestScreen
+    fun onPublicServerDisclaimerDismissed() {
+        Log.d(TAG, "onPublicServerDisclaimerDismissed(): dialog cancelled, list not loaded")
+        _state.update { it.copy(isPublicServerDisclaimerOpen = false) }
+    }
+
+    private fun doLoadPublicServerList() {
+        if (_state.value.isLoadingPublicList) return
         serverListJob?.cancel()
         serverListJob = viewModelScope.launch {
-            Log.d(TAG, "loadPublicServerList() started")
+            Log.d(TAG, "doLoadPublicServerList() started")
             _state.update {
                 it.copy(
                     isLoadingPublicList = true,
@@ -228,7 +271,7 @@ class SpeedTestViewModel @Inject constructor(
             try {
                 val result = publicServerListLoader.load(
                     onDnsProgress = { checked, total ->
-                        Log.d(TAG, "loadPublicServerList() DNS progress: $checked/$total")
+                        Log.d(TAG, "doLoadPublicServerList() DNS progress: $checked/$total")
                         _state.update {
                             it.copy(
                                 statusText = getApplication<Application>().getString(
@@ -240,7 +283,7 @@ class SpeedTestViewModel @Inject constructor(
                         }
                     },
                     onPingProgress = { checked, total ->
-                        Log.d(TAG, "loadPublicServerList() ping progress: $checked/$total")
+                        Log.d(TAG, "doLoadPublicServerList() ping progress: $checked/$total")
                         _state.update {
                             it.copy(
                                 statusText = getApplication<Application>().getString(
@@ -252,7 +295,7 @@ class SpeedTestViewModel @Inject constructor(
                         }
                     },
                 )
-                Log.d(TAG, "loadPublicServerList() success: ${result.servers.size}/${result.totalParsed} servers passed DNS")
+                Log.d(TAG, "doLoadPublicServerList() success: ${result.servers.size}/${result.totalParsed} servers passed DNS")
                 // Sort ascending by ping so the fastest server always appears first.
                 val sortedServers = result.servers.sortedBy { it.pingMs ?: Long.MAX_VALUE }
                 _state.update {
@@ -268,13 +311,13 @@ class SpeedTestViewModel @Inject constructor(
                         ),
                     )
                 }
-                Log.d(TAG, "loadPublicServerList() stored ${sortedServers.size} servers, sheet opened=${sortedServers.isNotEmpty()}")
+                Log.d(TAG, "doLoadPublicServerList() stored ${sortedServers.size} servers, sheet opened=${sortedServers.isNotEmpty()}")
             } catch (e: kotlinx.coroutines.CancellationException) {
-                Log.d(TAG, "loadPublicServerList() cancelled")
+                Log.d(TAG, "doLoadPublicServerList() cancelled")
                 _state.update { it.copy(isLoadingPublicList = false) }
                 throw e
             } catch (e: Exception) {
-                Log.e(TAG, "loadPublicServerList() failed: ${e.message}", e)
+                Log.e(TAG, "doLoadPublicServerList() failed: ${e.message}", e)
                 _state.update {
                     it.copy(
                         isLoadingPublicList = false,

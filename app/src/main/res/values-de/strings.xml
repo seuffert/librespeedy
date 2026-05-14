@@ -87,4 +87,9 @@
     <string name="server_selected_label">Ausgewählter Server</string>
     <!-- Content description for the × button that clears the selected public server -->
     <string name="server_list_clear_selection_cd">Serverauswahl aufheben</string>
+    <!-- Hinweisdialog für öffentliche Server -->
+    <string name="public_server_disclaimer_title">Drittanbieter-Server</string>
+    <string name="public_server_disclaimer_body">Die Server auf dieser Liste werden von unabhängigen Betreibern bereitgestellt und stehen in keiner Verbindung zu LibreSpeedy.\n\nLibreSpeedy erfasst keine Daten. Öffentliche Server können deine IP-Adresse und andere Verbindungsdaten protokollieren – ihre Datenschutzpraktiken liegen außerhalb unserer Kontrolle.</string>
+    <string name="public_server_disclaimer_accept">Akzeptieren</string>
+    <string name="public_server_disclaimer_cancel">Abbrechen</string>
 </resources>

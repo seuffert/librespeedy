@@ -87,4 +87,9 @@
     <string name="server_selected_label">Servidor seleccionado</string>
     <!-- Content description for the × button that clears the selected public server -->
     <string name="server_list_clear_selection_cd">Borrar servidor seleccionado</string>
+    <!-- Diálogo de aviso sobre servidores públicos -->
+    <string name="public_server_disclaimer_title">Servidores de terceros</string>
+    <string name="public_server_disclaimer_body">Los servidores de esta lista son gestionados por operadores independientes y no están afiliados con LibreSpeedy.\n\nLibreSpeedy no recopila ningún dato. Los servidores públicos pueden registrar tu dirección IP y otros datos de conexión; sus prácticas de privacidad están fuera de nuestro control.</string>
+    <string name="public_server_disclaimer_accept">Aceptar</string>
+    <string name="public_server_disclaimer_cancel">Cancelar</string>
 </resources>

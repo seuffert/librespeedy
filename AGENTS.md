@@ -83,7 +83,7 @@
 - Debug APK: `./gradlew :app:assembleDebug`
 - Unit tests: `./gradlew :app:testDebugUnitTest`
 - Smoke check: `./gradlew :app:testDebugUnitTest :app:assembleDebug`
-- Current unit test suite size is **51** and covers engine, viewmodel, and public server list loader behaviour.
+- Current unit test suite size is **54** and covers engine, viewmodel, public server list loader behaviour, and the public server disclaimer acknowledgement flow.
 
 ## Editing checklist for contributors/agents
 - NEVER commit secrets, API keys, or sensitive information to the repository. If you need to use such information, use environment variables or secure vaults and ensure they are not hardcoded in the codebase. Always follow security best practices when handling sensitive data.
