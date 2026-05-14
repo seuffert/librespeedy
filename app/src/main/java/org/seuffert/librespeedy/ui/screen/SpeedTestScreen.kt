@@ -266,13 +266,7 @@ private fun SpeedTestScreenContent(
                                 onClick = onStopTest,
                                 modifier = Modifier.weight(1f),
                             ) {
-                                Text(
-                                    when (state.selectedTestIpv6) {
-                                        true -> stringResource(R.string.stop_ipv6_test)
-                                        false -> stringResource(R.string.stop_ipv4_test)
-                                        null -> stringResource(R.string.stop)
-                                    },
-                                )
+                                Text(stringResource(R.string.stop_test))
                             }
                         }
                         val runningIndicator = @Composable {

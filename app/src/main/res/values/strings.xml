@@ -70,8 +70,7 @@
     <string name="about_gitlab_oss_program">GitLab for Open Source Program</string>
     <string name="about_librespeed_github">LibreSpeed on GitHub</string>
     <string name="about_librespeed_logo">LibreSpeed Logo</string>
-    <string name="stop_ipv4_test">Stop IPv4 test</string>
-    <string name="stop_ipv6_test">Stop IPv6 test</string>
+    <string name="stop_test">Stop test</string>
     <string name="public_server_list_load_cd">Load public server list</string>
     <string name="public_server_list_loading">Loading public server list…</string>
     <string name="public_server_list_dns_checking">Checking DNS: %1$d / %2$d</string>
