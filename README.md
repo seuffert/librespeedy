@@ -25,6 +25,7 @@ It measures ping, jitter, download, and upload with a privacy-first design and a
 - Reachability checks for both IPv4 and IPv6 before test start.
 - Automatic test stop and re-check when Android reports real network transitions.
 - **Public server list** — browse and select from the official librespeed.org sponsored servers, sorted by ping.
+- IP information card with one-tap clipboard copy.
 
 ## Requirements
 

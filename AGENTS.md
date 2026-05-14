@@ -56,6 +56,7 @@
 ## UI and UX conventions
 - Keep composables grouped by package (`ui/screen/`, `ui/components/`, `ui/about/`).
 - `MetricCard()` in `ui/components/MetricCard.kt` is the core reusable metric primitive.
+- `HelpDialog` in `ui/components/HelpDialog.kt` is the getting-started onboarding dialog. Auto-shown on first launch via `isHelpDialogOpen` in `SpeedTestUiState`; persisted with `PREFS_KEY_HELP_SHOWN = "help_shown"` in `SpeedTestViewModel`. Re-openable via the ? icon (`Icons.AutoMirrored.Outlined.HelpOutline`) in the top app bar. Pref is written on explicit dismiss only — force-quitting before "Got it" causes it to reappear on next launch.
 - Bandwidth chart in `ui/components/SpeedBandwidthChart.kt` uses stepped y-axis scaling:
   - up to 100 Mbps: steps of 10
   - above 100: steps of 20
@@ -83,7 +84,7 @@
 - Debug APK: `./gradlew :app:assembleDebug`
 - Unit tests: `./gradlew :app:testDebugUnitTest`
 - Smoke check: `./gradlew :app:testDebugUnitTest :app:assembleDebug`
-- Current unit test suite size is **54** and covers engine, viewmodel, public server list loader behaviour, and the public server disclaimer acknowledgement flow.
+- Current unit test suite size is **58** and covers engine, viewmodel, public server list loader behaviour, the public server disclaimer acknowledgement flow, and the getting-started help dialog flow.
 
 ## Editing checklist for contributors/agents
 - NEVER commit secrets, API keys, or sensitive information to the repository. If you need to use such information, use environment variables or secure vaults and ensure they are not hardcoded in the codebase. Always follow security best practices when handling sensitive data.

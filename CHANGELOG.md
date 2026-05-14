@@ -2,6 +2,13 @@
 
 All notable changes to LibreSpeedy are documented here.
 
+## [0.4.4] – 2026-05-14
+
+- First-run getting-started help dialog; re-openable at any time via the ? icon in the top app bar
+- Copy IP address to clipboard by tapping the IP information card
+- Simplified stop button label to prevent text wrapping on narrow screens
+- Globe button aligned to the same vertical column as the top app bar action icons
+
 ## [0.4.3] – 2026-05-14
 
 - Bandwidth chart: show empty-state overlay with title and download/upload legend before the first test
