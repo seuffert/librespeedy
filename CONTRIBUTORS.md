@@ -1,10 +1,14 @@
 # Contributors
 
+LibreSpeedy is a personal, free-time open-source project maintained by a single developer.
+There is no organisational backing, no paid support, and no guaranteed response time for issues or merge requests.
+Contributions are genuinely welcome — see [How to contribute](#how-to-contribute) below.
+
 ## Human contributors
 
 | Name | Role |
 |---|---|
-| Oliver Seuffert | Author and maintainer |
+| Oliver Seuffert | Author and maintainer (sole developer) |
 
 ## AI assistance
 

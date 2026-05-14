@@ -8,6 +8,10 @@ It measures ping, jitter, download, and upload with a privacy-first design and a
 ![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)
 ![AI-Assisted Development](https://img.shields.io/badge/AI--assisted-development-blueviolet)
 
+> **This is a personal free-time project maintained by a single developer.**
+> There is no organisational backing and no guaranteed response SLA.
+> Bug reports and contributions are welcome, but please set expectations accordingly.
+
 ## Why LibreSpeedy
 
 - Built specifically for LibreSpeed PHP backends.
