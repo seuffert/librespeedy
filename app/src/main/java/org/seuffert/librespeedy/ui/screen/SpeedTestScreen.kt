@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.NetworkPing
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -68,6 +69,7 @@ import org.seuffert.librespeedy.ResolvedServerBackend
 import org.seuffert.librespeedy.SpeedTestUiState
 import org.seuffert.librespeedy.SpeedTestViewModel
 import org.seuffert.librespeedy.TestPhase
+import org.seuffert.librespeedy.ui.components.HelpDialog
 import org.seuffert.librespeedy.ui.components.MetricCard
 import org.seuffert.librespeedy.ui.components.PublicServerDisclaimerDialog
 import org.seuffert.librespeedy.ui.components.ServerSelectionSheet
@@ -94,6 +96,8 @@ fun SpeedTestScreen(
         onSelectPublicServer = viewModel::onPublicServerSelected,
         onDisclaimerAccepted = viewModel::onPublicServerDisclaimerAccepted,
         onDisclaimerDismissed = viewModel::onPublicServerDisclaimerDismissed,
+        onHelpIconClicked = viewModel::onHelpIconClicked,
+        onHelpDismissed = viewModel::onHelpDialogDismissed,
         onOpenAbout = onOpenAbout,
     )
 }
@@ -111,6 +115,8 @@ private fun SpeedTestScreenContent(
     onSelectPublicServer: (ResolvedServerBackend) -> Unit,
     onDisclaimerAccepted: () -> Unit,
     onDisclaimerDismissed: () -> Unit,
+    onHelpIconClicked: () -> Unit,
+    onHelpDismissed: () -> Unit,
     onOpenAbout: () -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
@@ -139,11 +145,27 @@ private fun SpeedTestScreenContent(
         )
     }
 
+    // Getting-started help dialog — shown automatically on first launch and on demand.
+    if (state.isHelpDialogOpen) {
+        HelpDialog(onDismiss = onHelpDismissed)
+    }
+
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
+                    // size(40.dp) collapses the touch target to match the visual state layer,
+                    // bringing ? and ℹ into a visually tight pair at the top-right corner.
+                    IconButton(
+                        onClick = onHelpIconClicked,
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
+                            contentDescription = stringResource(R.string.help_dialog_title),
+                        )
+                    }
                     IconButton(onClick = onOpenAbout) {
                         Icon(
                             imageVector = Icons.Default.Info,
@@ -160,11 +182,14 @@ private fun SpeedTestScreenContent(
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            // Scrollable content takes all available space
+            // Scrollable content takes all available space.
+            // No end padding here — the URL row's globe button must sit flush right to
+            // visually align with the ℹ action icon in the top app bar.
+            // All other rows restore the 24 dp end margin via their own padding modifier.
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 24.dp)
+                    .padding(start = 24.dp, end = 4.dp)
                     .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -271,7 +296,7 @@ private fun SpeedTestScreenContent(
                 // Control area: always maintains consistent layout to prevent shift
                 if (isRunning) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().padding(end = 20.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -319,7 +344,7 @@ private fun SpeedTestScreenContent(
                 } else {
                     if (state.checkingReachability) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().padding(end = 20.dp),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -327,7 +352,7 @@ private fun SpeedTestScreenContent(
                         }
                     } else {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().padding(end = 20.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -363,13 +388,18 @@ private fun SpeedTestScreenContent(
 
                 state.error?.let {
                     Spacer(Modifier.height(8.dp))
-                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        it,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.fillMaxWidth().padding(end = 20.dp),
+                    )
                 }
 
                 Spacer(Modifier.height(24.dp))
 
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(end = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     MetricCard(
@@ -389,7 +419,7 @@ private fun SpeedTestScreenContent(
                 Spacer(Modifier.height(12.dp))
 
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(end = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     MetricCard(
@@ -418,6 +448,7 @@ private fun SpeedTestScreenContent(
                     downloadSamples = state.downloadSamples,
                     uploadSamples = state.uploadSamples,
                     phase = state.phase,
+                    modifier = Modifier.padding(end = 20.dp),
                 )
 
                 val hasPreflightIp = !state.preflightIpv4.isNullOrBlank() || !state.preflightIpv6.isNullOrBlank()
@@ -444,7 +475,7 @@ private fun SpeedTestScreenContent(
                                 scope.launch { snackbarHostState.showSnackbar(ipCopiedMessage) }
                             }
                         },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().padding(end = 20.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant,
                         ),
@@ -560,6 +591,8 @@ private fun SpeedTestScreenPreview() {
             onSelectPublicServer = {},
             onDisclaimerAccepted = {},
             onDisclaimerDismissed = {},
+            onHelpIconClicked = {},
+            onHelpDismissed = {},
             onOpenAbout = {},
         )
     }
@@ -613,6 +646,8 @@ private fun SpeedTestScreenDarkRunningPreview() {
             onSelectPublicServer = {},
             onDisclaimerAccepted = {},
             onDisclaimerDismissed = {},
+            onHelpIconClicked = {},
+            onHelpDismissed = {},
             onOpenAbout = {},
         )
     }

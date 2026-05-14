@@ -78,6 +78,14 @@ data class SpeedTestUiState(
      * this dialog is never shown again.
      */
     val isPublicServerDisclaimerOpen: Boolean = false,
+    /**
+     * When `true` the getting-started help dialog is shown.
+     * Auto-shown on first launch (when PREFS_KEY_HELP_SHOWN is `false`).
+     * Persisted as `true` only when the user explicitly dismisses the dialog, so
+     * a force-quit before tapping "Got it" will re-show it on the next launch.
+     * Can always be re-opened via the ? icon in the top app bar.
+     */
+    val isHelpDialogOpen: Boolean = false,
 )
 
 @HiltViewModel
@@ -119,6 +127,11 @@ class SpeedTestViewModel @Inject constructor(
     init {
         registerNetworkCallback()
         checkServerUrl()
+        // Auto-show the getting-started help dialog on first launch.
+        if (!prefs.getBoolean(PREFS_KEY_HELP_SHOWN, false)) {
+            Log.d(TAG, "init: help not yet shown, opening help dialog")
+            _state.update { it.copy(isHelpDialogOpen = true) }
+        }
     }
 
     companion object {
@@ -128,6 +141,7 @@ class SpeedTestViewModel @Inject constructor(
         private const val REACHABILITY_DEBOUNCE_MS = 1_000L
         private const val CHART_MAX_SAMPLES = 120
         private const val PREFS_KEY_DISCLAIMER_ACKNOWLEDGED = "public_server_disclaimer_ack"
+        private const val PREFS_KEY_HELP_SHOWN = "help_shown"
     }
 
     fun onServerUrlChange(url: String) {
@@ -255,6 +269,28 @@ class SpeedTestViewModel @Inject constructor(
     fun onPublicServerDisclaimerDismissed() {
         Log.d(TAG, "onPublicServerDisclaimerDismissed(): dialog cancelled, list not loaded")
         _state.update { it.copy(isPublicServerDisclaimerOpen = false) }
+    }
+
+    /**
+     * Called when the user taps "Got it" in the getting-started help dialog.
+     * Persists the flag so the dialog is not auto-shown again, and closes the dialog.
+     */
+    @Suppress("unused") // called via viewModel::onHelpDialogDismissed in SpeedTestScreen
+    fun onHelpDialogDismissed() {
+        Log.d(TAG, "onHelpDialogDismissed(): persisting help_shown flag and closing dialog")
+        prefs.edit { putBoolean(PREFS_KEY_HELP_SHOWN, true) }
+        _state.update { it.copy(isHelpDialogOpen = false) }
+    }
+
+    /**
+     * Called when the user taps the ? help icon in the top app bar.
+     * Re-opens the help dialog without changing the persisted flag — the
+     * dialog will still not auto-show on the next launch.
+     */
+    @Suppress("unused") // called via viewModel::onHelpIconClicked in SpeedTestScreen
+    fun onHelpIconClicked() {
+        Log.d(TAG, "onHelpIconClicked(): opening help dialog on user request")
+        _state.update { it.copy(isHelpDialogOpen = true) }
     }
 
     private fun doLoadPublicServerList() {

@@ -94,4 +94,8 @@
     <string name="public_server_disclaimer_body">Die Server auf dieser Liste werden von unabhängigen Betreibern bereitgestellt und stehen in keiner Verbindung zu LibreSpeedy.\n\nLibreSpeedy erfasst keine Daten. Öffentliche Server können deine IP-Adresse und andere Verbindungsdaten protokollieren – ihre Datenschutzpraktiken liegen außerhalb unserer Kontrolle.</string>
     <string name="public_server_disclaimer_accept">Akzeptieren</string>
     <string name="public_server_disclaimer_cancel">Abbrechen</string>
+    <!-- Erste-Schritte-Hilfedialog -->
+    <string name="help_dialog_title">Erste Schritte</string>
+    <string name="help_dialog_body">Gib eine LibreSpeed-Server-URL direkt in das Adressfeld ein – oder tippe auf das 🌐 Globus-Symbol, um aus der öffentlichen Serverliste einen Server auszuwählen.\n\nSobald ein Server erreichbar ist, tippe auf IPv4 Starten oder IPv6 Starten, um den Speedtest zu beginnen.</string>
+    <string name="help_dialog_ok">Verstanden</string>
 </resources>

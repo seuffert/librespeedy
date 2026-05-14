@@ -429,4 +429,52 @@ class SpeedTestViewModelTest {
         assertEquals(1, viewModel.state.value.publicServerList.size)
         assertTrue(viewModel.state.value.isServerListSheetOpen)
     }
+
+    // -------------------------------------------------------------------------
+    // Getting-started help dialog
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `on first run isHelpDialogOpen is true`() = runTest {
+        // help_shown not set → false; disclaimer already ack'd so it doesn't interfere.
+        every { sharedPrefs.getBoolean("help_shown", false) } returns false
+        every { sharedPrefs.getBoolean("public_server_disclaimer_ack", false) } returns true
+
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+
+        assertTrue(viewModel.state.value.isHelpDialogOpen)
+    }
+
+    @Test
+    fun `on subsequent runs isHelpDialogOpen is false`() = runTest {
+        // Default setup already returns true for all booleans (help already shown).
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+
+        assertFalse(viewModel.state.value.isHelpDialogOpen)
+    }
+
+    @Test
+    fun `onHelpDialogDismissed persists flag and closes dialog`() = runTest {
+        every { sharedPrefs.getBoolean("help_shown", false) } returns false
+        every { sharedPrefs.getBoolean("public_server_disclaimer_ack", false) } returns true
+
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+        assertTrue(viewModel.state.value.isHelpDialogOpen)
+
+        viewModel.onHelpDialogDismissed()
+
+        assertFalse(viewModel.state.value.isHelpDialogOpen)
+        verify { prefsEditor.putBoolean("help_shown", true) }
+    }
+
+    @Test
+    fun `onHelpIconClicked reopens dialog`() = runTest {
+        // Default setup: help already shown → dialog starts closed.
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+        assertFalse(viewModel.state.value.isHelpDialogOpen)
+
+        viewModel.onHelpIconClicked()
+
+        assertTrue(viewModel.state.value.isHelpDialogOpen)
+    }
 }
