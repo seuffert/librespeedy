@@ -4,6 +4,7 @@ All notable changes to LibreSpeedy are documented here.
 
 ## [0.4.3] – 2026-05-14
 
+- Bandwidth chart: show empty-state overlay with title and download/upload legend before the first test
 - Show one-time disclaimer before loading the public server list for the first time
 
 ## [0.4.2] – 2026-05-11
