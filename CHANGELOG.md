@@ -2,6 +2,11 @@
 
 All notable changes to LibreSpeedy are documented here.
 
+## [0.4.5] – 2026-05-15
+
+- In-app language switcher in the About screen (Android 13+); supports English, German, Spanish, French, Portuguese, Italian, Russian, Chinese (Simplified), Japanese, and Turkish
+- Language picker uses Unicode flag emoji and the system `LocaleManager` API — no extra dependencies required
+
 ## [0.4.4] – 2026-05-14
 
 - First-run getting-started help dialog; re-openable at any time via the ? icon in the top app bar

@@ -57,15 +57,23 @@
 - Keep composables grouped by package (`ui/screen/`, `ui/components/`, `ui/about/`).
 - `MetricCard()` in `ui/components/MetricCard.kt` is the core reusable metric primitive.
 - `HelpDialog` in `ui/components/HelpDialog.kt` is the getting-started onboarding dialog. Auto-shown on first launch via `isHelpDialogOpen` in `SpeedTestUiState`; persisted with `PREFS_KEY_HELP_SHOWN = "help_shown"` in `SpeedTestViewModel`. Re-openable via the ? icon (`Icons.AutoMirrored.Outlined.HelpOutline`) in the top app bar. Pref is written on explicit dismiss only — force-quitting before "Got it" causes it to reappear on next launch.
+- `LanguagePickerDialog` in `ui/components/LanguagePickerDialog.kt` provides the in-app language switcher. Uses `android.app.LocaleManager` (API 33+, `@RequiresApi(33)`); call sites in `AboutScreen.kt` are guarded by `Build.VERSION.SDK_INT >= TIRAMISU`. Current locale is read via `applicationLocales[0]?.toLanguageTag()` — use `toLanguageTag()`, **not** `.language`, because Chinese Simplified is identified by the multi-subtag BCP 47 tag `zh-Hans`.
 - Bandwidth chart in `ui/components/SpeedBandwidthChart.kt` uses stepped y-axis scaling:
   - up to 100 Mbps: steps of 10
   - above 100: steps of 20
   - above 200: steps of 25
   - above 500: steps of 50
 - User-facing strings must stay localized in:
-  - `app/src/main/res/values/strings.xml`
-  - `app/src/main/res/values-de/strings.xml`
-  - `app/src/main/res/values-es/strings.xml`
+  - `app/src/main/res/values/strings.xml` (English — default)
+  - `app/src/main/res/values-de/strings.xml` (German)
+  - `app/src/main/res/values-es/strings.xml` (Spanish)
+  - `app/src/main/res/values-fr/strings.xml` (French)
+  - `app/src/main/res/values-pt/strings.xml` (Portuguese)
+  - `app/src/main/res/values-it/strings.xml` (Italian)
+  - `app/src/main/res/values-ru/strings.xml` (Russian)
+  - `app/src/main/res/values-b+zh+Hans/strings.xml` (Chinese Simplified — BCP 47 qualifier)
+  - `app/src/main/res/values-ja/strings.xml` (Japanese)
+  - `app/src/main/res/values-tr/strings.xml` (Turkish)
 
 ## Connectivity change handling
 - `SpeedTestViewModel` registers `ConnectivityManager.registerDefaultNetworkCallback`.

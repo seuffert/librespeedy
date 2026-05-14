@@ -30,6 +30,7 @@ It measures ping, jitter, download, and upload with a privacy-first design and a
 - Automatic test stop and re-check when Android reports real network transitions.
 - **Public server list** — browse and select from the official librespeed.org sponsored servers, sorted by ping.
 - IP information card with one-tap clipboard copy.
+- **In-app language switcher** — 10 languages (EN, DE, ES, FR, PT, IT, RU, ZH, JA, TR), accessible from the About screen (Android 13+).
 
 ## Requirements
 
