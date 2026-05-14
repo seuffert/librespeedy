@@ -1,5 +1,7 @@
 package org.seuffert.librespeedy.ui.about
 
+import android.app.LocaleManager
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -20,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -30,10 +33,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -43,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.seuffert.librespeedy.R
+import org.seuffert.librespeedy.ui.components.LanguagePickerDialog
 import org.seuffert.librespeedy.ui.theme.LibreSpeedyTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -56,6 +62,41 @@ fun AboutScreen(onBack: () -> Unit) {
     val versionName = packageInfo.versionName ?: "?"
     val versionCode = packageInfo.longVersionCode
     val buildType = stringResource(R.string.build_type_name)
+
+    // Language picker — API 33+ only (LocaleManager is not available on earlier versions).
+    // Use toLanguageTag() (not .language) so that multi-subtag tags like "zh-Hans" are
+    // preserved and can be matched against the full BCP 47 tag used in the picker.
+    // val + .value instead of var + by avoids the IDE false-positive "Assigned value is never
+    // read" warning that fires when a MutableState delegate is mutated inside a lambda.
+    val showLanguagePickerState = remember { mutableStateOf(false) }
+    val currentLocaleTag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        context.getSystemService(LocaleManager::class.java).applicationLocales[0]?.toLanguageTag() ?: ""
+    } else ""
+    // Resolve all labels unconditionally so stringResource is not called conditionally.
+    val labelSystemDefault = stringResource(R.string.language_system_default)
+    val labelEnglish = stringResource(R.string.language_english)
+    val labelGerman = stringResource(R.string.language_german)
+    val labelSpanish = stringResource(R.string.language_spanish)
+    val labelFrench = stringResource(R.string.language_french)
+    val labelPortuguese = stringResource(R.string.language_portuguese)
+    val labelItalian = stringResource(R.string.language_italian)
+    val labelRussian = stringResource(R.string.language_russian)
+    val labelChinese = stringResource(R.string.language_chinese)
+    val labelJapanese = stringResource(R.string.language_japanese)
+    val labelTurkish = stringResource(R.string.language_turkish)
+    val currentLanguageLabel = when (currentLocaleTag) {
+        "en" -> labelEnglish
+        "de" -> labelGerman
+        "es" -> labelSpanish
+        "fr" -> labelFrench
+        "pt" -> labelPortuguese
+        "it" -> labelItalian
+        "ru" -> labelRussian
+        "zh-Hans" -> labelChinese
+        "ja" -> labelJapanese
+        "tr" -> labelTurkish
+        else -> labelSystemDefault
+    }
 
     BackHandler(onBack = onBack)
 
@@ -111,6 +152,19 @@ fun AboutScreen(onBack: () -> Unit) {
                 AboutInfoRow(stringResource(R.string.about_version_value, versionName, versionCode))
                 AboutInfoRow(stringResource(R.string.about_build_type_value, buildType))
                 AboutInfoRow(stringResource(R.string.about_package_value, context.packageName))
+            }
+
+            // Language section — only shown on API 33+ where LocaleManager is available.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                Spacer(Modifier.height(sectionSpacing))
+                AboutSection(title = stringResource(R.string.language_title)) {
+                    AboutActionRow(
+                        label = stringResource(R.string.language_picker_title),
+                        subtitle = currentLanguageLabel,
+                        leadingIcon = Icons.Outlined.Translate,
+                        onClick = { showLanguagePickerState.value = true },
+                    )
+                }
             }
 
             Spacer(Modifier.height(sectionSpacing))
@@ -211,6 +265,13 @@ fun AboutScreen(onBack: () -> Unit) {
             Spacer(Modifier.height(24.dp))
         }
     }
+
+    if (showLanguagePickerState.value && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        LanguagePickerDialog(
+            currentTag = currentLocaleTag,
+            onDismiss = { showLanguagePickerState.value = false },
+        )
+    }
 }
 
 @Preview(showBackground = true)
@@ -280,3 +341,49 @@ private fun AboutLinkRow(
     }
 }
 
+/**
+ * A card row that triggers an in-app action (e.g. opening a dialog) rather than navigating to a
+ * URL. Uses an [ImageVector] as the leading icon and shows an optional [subtitle] below the label.
+ */
+@Composable
+private fun AboutActionRow(
+    label: String,
+    leadingIcon: ImageVector,
+    onClick: () -> Unit,
+    subtitle: String? = null,
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                if (subtitle != null) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
