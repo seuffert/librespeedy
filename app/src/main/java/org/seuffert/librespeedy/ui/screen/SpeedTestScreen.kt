@@ -1,6 +1,9 @@
 package org.seuffert.librespeedy.ui.screen
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.res.Configuration
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.NetworkPing
 import androidx.compose.material.icons.filled.Public
@@ -37,11 +41,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -52,6 +61,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
 import org.seuffert.librespeedy.BandwidthSample
 import org.seuffert.librespeedy.R
 import org.seuffert.librespeedy.ResolvedServerBackend
@@ -105,6 +115,9 @@ private fun SpeedTestScreenContent(
 ) {
     val focusManager = LocalFocusManager.current
     val isRunning = state.phase != TestPhase.IDLE && state.phase != TestPhase.DONE
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     // Server-selection sheet — rendered outside the Scaffold so it overlays correctly.
     ServerSelectionSheet(
@@ -140,6 +153,7 @@ private fun SpeedTestScreenContent(
                 },
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(
             modifier = Modifier
@@ -408,15 +422,50 @@ private fun SpeedTestScreenContent(
 
                 val hasPreflightIp = !state.preflightIpv4.isNullOrBlank() || !state.preflightIpv6.isNullOrBlank()
                 if (hasPreflightIp || state.ipInfo != null) {
+                    // Build raw-IP copy text: preflight IPs if available, else the ipInfo address.
+                    val ipCopyText = buildList {
+                        state.preflightIpv4?.takeIf { it.isNotBlank() }?.let { add(it) }
+                        state.preflightIpv6?.takeIf { it.isNotBlank() }?.let { add(it) }
+                        if (isEmpty()) {
+                            state.ipInfo?.ip?.takeIf { it.isNotBlank() }?.let { add(it) }
+                        }
+                    }.joinToString("\n")
+
+                    val ipCopiedMessage = stringResource(R.string.ip_copied)
+
                     Spacer(Modifier.height(24.dp))
                     Card(
+                        onClick = {
+                            val clipboard = context.getSystemService(ClipboardManager::class.java)
+                            clipboard.setPrimaryClip(ClipData.newPlainText("ip", ipCopyText))
+                            // Android 13+ (API 33) shows a system clipboard confirmation toast
+                            // automatically; only show our Snackbar on older API levels.
+                            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                                scope.launch { snackbarHostState.showSnackbar(ipCopiedMessage) }
+                            }
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant,
                         ),
                     ) {
                         Column(Modifier.padding(16.dp)) {
-                            Text(stringResource(R.string.ip_information), style = MaterialTheme.typography.titleSmall)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    stringResource(R.string.ip_information),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Icon(
+                                    imageVector = Icons.Default.ContentCopy,
+                                    contentDescription = stringResource(R.string.ip_copy_cd),
+                                    modifier = Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                             Spacer(Modifier.height(4.dp))
 
                             state.preflightIpv4?.let {
