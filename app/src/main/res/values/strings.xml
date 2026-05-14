@@ -94,6 +94,20 @@
     <string name="public_server_disclaimer_body">The servers on this list are run by independent operators and are not affiliated with LibreSpeedy.\n\nLibreSpeedy collects no data. Public servers may log your IP address and other connection data — their privacy practices are outside our control.</string>
     <string name="public_server_disclaimer_accept">Accept</string>
     <string name="public_server_disclaimer_cancel">Cancel</string>
+    <!-- Language picker -->
+    <string name="language_title">Language</string>
+    <string name="language_picker_title">Select language</string>
+    <string name="language_system_default">System default</string>
+    <string name="language_english">English</string>
+    <string name="language_german">German</string>
+    <string name="language_spanish">Spanish</string>
+    <string name="language_french">French</string>
+    <string name="language_portuguese">Portuguese</string>
+    <string name="language_italian">Italian</string>
+    <string name="language_russian">Russian</string>
+    <string name="language_chinese">Chinese (Simplified)</string>
+    <string name="language_japanese">Japanese</string>
+    <string name="language_turkish">Turkish</string>
     <!-- Getting-started help dialog -->
     <string name="help_dialog_title">Getting Started</string>
     <string name="help_dialog_body">Enter a LibreSpeed server URL directly into the address field — or tap the 🌐 globe icon to browse the public server list and pick one.\n\nOnce a server is reachable, tap Start IPv4 or Start IPv6 to run the speed test.</string>

@@ -94,6 +94,20 @@
     <string name="public_server_disclaimer_body">Los servidores de esta lista son gestionados por operadores independientes y no están afiliados con LibreSpeedy.\n\nLibreSpeedy no recopila ningún dato. Los servidores públicos pueden registrar tu dirección IP y otros datos de conexión; sus prácticas de privacidad están fuera de nuestro control.</string>
     <string name="public_server_disclaimer_accept">Aceptar</string>
     <string name="public_server_disclaimer_cancel">Cancelar</string>
+    <!-- Selector de idioma -->
+    <string name="language_title">Idioma</string>
+    <string name="language_picker_title">Seleccionar idioma</string>
+    <string name="language_system_default">Predeterminado del sistema</string>
+    <string name="language_english">Inglés</string>
+    <string name="language_german">Alemán</string>
+    <string name="language_spanish">Español</string>
+    <string name="language_french">Francés</string>
+    <string name="language_portuguese">Portugués</string>
+    <string name="language_italian">Italiano</string>
+    <string name="language_russian">Ruso</string>
+    <string name="language_chinese">Chino (Simplificado)</string>
+    <string name="language_japanese">Japonés</string>
+    <string name="language_turkish">Turco</string>
     <!-- Diálogo de ayuda de inicio -->
     <string name="help_dialog_title">Primeros pasos</string>
     <string name="help_dialog_body">Ingresa la URL de un servidor LibreSpeed directamente en el campo de dirección, o toca el ícono de globo 🌐 para explorar la lista pública y seleccionar uno.\n\nUna vez que el servidor sea accesible, toca Iniciar IPv4 o Iniciar IPv6 para comenzar la prueba.</string>
