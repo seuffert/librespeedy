@@ -4,9 +4,13 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -30,14 +34,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.seuffert.librespeedy.BandwidthSample
 import org.seuffert.librespeedy.R
+import org.seuffert.librespeedy.TestPhase
 import java.util.Locale
 
 @Composable
 fun SpeedBandwidthChart(
     downloadSamples: List<BandwidthSample>,
     uploadSamples: List<BandwidthSample>,
+    phase: TestPhase,
     modifier: Modifier = Modifier,
 ) {
+    val leftPadding = 24.dp
+    val rightPadding = 24.dp
+    val topPadding = 14.dp
+    val bottomPadding = 8.dp
+
     val downloadColor = MaterialTheme.colorScheme.primary
     val uploadColor = MaterialTheme.colorScheme.tertiary
     val axisColor = MaterialTheme.colorScheme.outline
@@ -46,6 +57,7 @@ fun SpeedBandwidthChart(
 
     val downloadMax = scaleCeilingMbps(downloadSamples.maxOfOrNull { it.mbps } ?: 0.0)
     val uploadMax = scaleCeilingMbps(uploadSamples.maxOfOrNull { it.mbps } ?: 0.0)
+    val isPreTestEmpty = phase == TestPhase.IDLE && downloadSamples.isEmpty() && uploadSamples.isEmpty()
 
     var syncUploadToDownload by rememberSaveable { mutableStateOf(false) }
     val effectiveUploadMax = if (syncUploadToDownload) downloadMax else uploadMax
@@ -64,17 +76,17 @@ fun SpeedBandwidthChart(
                     .height(104.dp),
             ) {
                 Canvas(modifier = Modifier.fillMaxWidth().height(104.dp)) {
-                    val leftPadding = 24.dp.toPx()
-                    val rightPadding = 24.dp.toPx()
-                    val topPadding = 14.dp.toPx() // reserved for max value labels
-                    val bottomPadding = 8.dp.toPx()
+                    val leftPaddingPx = leftPadding.toPx()
+                    val rightPaddingPx = rightPadding.toPx()
+                    val topPaddingPx = topPadding.toPx() // reserved for max value labels
+                    val bottomPaddingPx = bottomPadding.toPx()
 
-                    val plotWidth = size.width - leftPadding - rightPadding
-                    val plotHeight = size.height - topPadding - bottomPadding
-                    val leftX = leftPadding
-                    val rightX = size.width - rightPadding
-                    val topY = topPadding
-                    val bottomY = size.height - bottomPadding
+                    val plotWidth = size.width - leftPaddingPx - rightPaddingPx
+                    val plotHeight = size.height - topPaddingPx - bottomPaddingPx
+                    val leftX = leftPaddingPx
+                    val rightX = size.width - rightPaddingPx
+                    val topY = topPaddingPx
+                    val bottomY = size.height - bottomPaddingPx
                     val middleY = topY + plotHeight / 2f
 
                     // Y axes and baseline
@@ -103,7 +115,7 @@ fun SpeedBandwidthChart(
                         textAlign = android.graphics.Paint.Align.CENTER
                         isAntiAlias = true
                     }
-                    val labelCenterX = leftPadding / 2f
+                    val labelCenterX = leftPaddingPx / 2f
                     val labelCenterY = (topY + bottomY) / 2f
                     drawContext.canvas.nativeCanvas.apply {
                         withSave {
@@ -114,7 +126,7 @@ fun SpeedBandwidthChart(
                     }
 
                     // "Upload" label rotated 90° CCW, centered vertically in the right margin
-                    val rightLabelCenterX = size.width - rightPadding / 2f
+                    val rightLabelCenterX = size.width - rightPaddingPx / 2f
                     val rightLabelCenterY = (topY + bottomY) / 2f
                     drawContext.canvas.nativeCanvas.apply {
                         withSave {
@@ -126,6 +138,7 @@ fun SpeedBandwidthChart(
 
                     val strokeWidth = 2.dp.toPx()
                     val dotEffect = PathEffect.dashPathEffect(floatArrayOf(1.dp.toPx(), 4.dp.toPx()), 0f)
+
 
                     fun drawSeries(
                         samples: List<BandwidthSample>,
@@ -160,7 +173,79 @@ fun SpeedBandwidthChart(
                     color = if (syncUploadToDownload) MaterialTheme.colorScheme.primary else uploadColor,
                     modifier = Modifier.align(Alignment.TopEnd),
                 )
+
+                if (isPreTestEmpty) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(top = topPadding, bottom = bottomPadding)
+                            .padding(horizontal = 20.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.bandwidth_chart_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(18.dp),
+                                verticalAlignment = Alignment.Top,
+                            ) {
+                                EmptyStateLegendItem(
+                                    label = stringResource(R.string.download),
+                                    color = downloadColor,
+                                    dotted = false,
+                                )
+                                EmptyStateLegendItem(
+                                    label = stringResource(R.string.upload),
+                                    color = uploadColor,
+                                    dotted = true,
+                                )
+                            }
+                        }
+                    }
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun EmptyStateLegendItem(
+    label: String,
+    color: androidx.compose.ui.graphics.Color,
+    dotted: Boolean,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Canvas(
+            modifier = Modifier
+                .width(36.dp)
+                .height(8.dp),
+        ) {
+            drawLine(
+                color = color,
+                start = androidx.compose.ui.geometry.Offset(0f, size.height / 2f),
+                end = androidx.compose.ui.geometry.Offset(size.width, size.height / 2f),
+                strokeWidth = 2.dp.toPx(),
+                pathEffect = if (dotted) PathEffect.dashPathEffect(floatArrayOf(1.dp.toPx(), 4.dp.toPx()), 0f) else null,
+            )
         }
     }
 }

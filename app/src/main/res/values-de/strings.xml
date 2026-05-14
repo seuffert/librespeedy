@@ -17,6 +17,8 @@
     <string name="ip_information_ipv4">IPv4: %1$s</string>
     <string name="ip_information_ipv6">IPv6: %1$s</string>
     <string name="bandwidth_chart_title">Bandbreite ueber die Zeit</string>
+    <string name="bandwidth_chart_empty_hint">Starte einen IPv4- oder IPv6-Test, um dieses Diagramm zu fuellen.</string>
+    <string name="bandwidth_chart_empty_legend">Durchgezogen: %1$s  Gepunktet: %2$s</string>
     <string name="download_axis_label">Download-Maximum: %1$.1f Mbps</string>
     <string name="upload_axis_label">Upload-Maximum: %1$.1f Mbps</string>
     <string name="chart_x_axis_start">0%%</string>

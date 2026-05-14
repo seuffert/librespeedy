@@ -396,6 +396,7 @@ private fun SpeedTestScreenContent(
                 SpeedBandwidthChart(
                     downloadSamples = state.downloadSamples,
                     uploadSamples = state.uploadSamples,
+                    phase = state.phase,
                 )
 
                 val hasPreflightIp = !state.preflightIpv4.isNullOrBlank() || !state.preflightIpv6.isNullOrBlank()
