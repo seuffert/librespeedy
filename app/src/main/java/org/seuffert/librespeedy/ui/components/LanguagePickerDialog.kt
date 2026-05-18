@@ -1,5 +1,6 @@
 package org.seuffert.librespeedy.ui.components
 
+import android.app.Activity
 import android.app.LocaleManager
 import android.os.Build
 import android.os.LocaleList
@@ -28,8 +29,15 @@ import org.seuffert.librespeedy.R
 /**
  * A dialog that lets the user pick an in-app language override using the Android 13+
  * [LocaleManager] API. The system-default entry (empty tag) clears any previous override and
- * restores the device language. Selecting a locale triggers an automatic Activity recreation
- * via the OS, so no explicit recreate() call is needed here.
+ * restores the device language.
+ *
+ * On selection, [Activity.recreate] is called explicitly rather than dismissing the dialog first.
+ * This eliminates the race window where the About screen would be visible with the old locale
+ * between the dialog dismissal and the system-triggered recreation completing.  Since
+ * [showLanguagePickerState][androidx.compose.runtime.remember] is `remember` (not
+ * `rememberSaveable`), it resets to `false` after recreation and the dialog is gone automatically.
+ * The system recreation queued by [LocaleManager.setApplicationLocales] and the one queued by
+ * [Activity.recreate] coalesce in ActivityThread into a single relaunch.
  *
  * Guard all call sites with [Build.VERSION.SDK_INT] >= [Build.VERSION_CODES.TIRAMISU].
  */
@@ -77,7 +85,12 @@ fun LanguagePickerDialog(
                                         } else {
                                             LocaleList.forLanguageTags(option.tag)
                                         }
-                                    onDismiss()
+                                    // Trigger recreation explicitly so there is no window where
+                                    // the About screen is visible with the old locale.
+                                    // onDismiss() is intentionally NOT called here: the dialog
+                                    // state is 'remember' (not 'rememberSaveable') and resets to
+                                    // false automatically after the Activity is recreated.
+                                    (context as? Activity)?.recreate()
                                 },
                                 role = Role.RadioButton,
                             )
