@@ -33,7 +33,7 @@
 - `Pinger` is a `fun interface` injected via Hilt. Production implementation in `di/NetworkModule.kt` uses a dedicated `OkHttpClient` with 3 s connect/read, 4 s call timeout. **Warmup-then-measure pattern**: one unmetered GET establishes TCP + TLS; a second timed GET on the warm keep-alive socket records the RTT. This yields values comparable to `measurePing()` (not 3–4× inflated by handshake overhead).
 - `ResolvedServerBackend` carries two geo-lookup fields: `resolvedIp: String?` (populated after DNS filter) and `countryCode: String?` (always `null` until MaxMind is integrated). `countryFlagEmoji(countryCode)` in `ServerSelectionSheet.kt` converts a non-null ISO 3166-1 alpha-2 code to a flag emoji automatically.
 - All `SpeedTestEngine` public methods accept `preResolvedBackend: ResolvedServerBackend?`. When non-null the backend is used as-is, preserving any custom endpoint overrides (`dlURL`, `ulURL`, `pingURL`, `getIpURL`) from the public list. Never re-resolve from the raw URL when a `ResolvedServerBackend` is already available.
-- `SpeedTestViewModel` stores `publicServerList`, `selectedPublicServer`, and `isServerListSheetOpen` in `SpeedTestUiState`. Public server selections are **not** persisted to `SharedPreferences` — the list is fetched fresh each session; the `ResolvedServerBackend` cannot be reconstructed from the URL alone.
+- `SpeedTestViewModel` stores `publicServerList`, `selectedPublicServer`, `isServerListSheetOpen`, and `serverUrlHistory` in `SpeedTestUiState`. Public server selections are **not** persisted to `SharedPreferences` — the list is fetched fresh each session; the `ResolvedServerBackend` cannot be reconstructed from the URL alone. `serverUrlHistory` (last 5 manually entered URLs that passed a reachability check, LRU order) **is** persisted under `PREFS_KEY_SERVER_HISTORY = "server_url_history"` as a newline-separated string.
 
 ## Server selection UI conventions
 - Server list is rendered as a `ModalBottomSheet` (`ui/components/ServerSelectionSheet.kt`), sorted ascending by `pingMs`.
@@ -92,13 +92,13 @@
 - Debug APK: `./gradlew :app:assembleDebug`
 - Unit tests: `./gradlew :app:testDebugUnitTest`
 - Smoke check: `./gradlew :app:testDebugUnitTest :app:assembleDebug`
-- Current unit test suite size is **58** and covers engine, viewmodel, public server list loader behaviour, the public server disclaimer acknowledgement flow, and the getting-started help dialog flow.
+- Current unit test suite size is **57** and covers engine, viewmodel, public server list loader behaviour, the public server disclaimer acknowledgement flow, and the getting-started help dialog flow.
 
 ## Editing checklist for contributors/agents
 - NEVER commit secrets, API keys, or sensitive information to the repository. If you need to use such information, use environment variables or secure vaults and ensure they are not hardcoded in the codebase. Always follow security best practices when handling sensitive data.
 - When you have a finished plan to make code changes, ask me first to execute the plan, providing a short summary what your changes will include. You may always discuss code concepts, architecture, and design patterns in detail. If you do generate code, make sure it is well-documented, follows best practices, and is relevant to the question at hand. Always explain your code and the reasoning behind it.
 - If you touch benchmark logic, review both `SpeedTestEngine.kt` and `SpeedTestViewModel.kt`. The benchmark constants in `SpeedTestEngine.Companion` (`PROTOCOL_OVERHEAD_FACTOR`, stream counts, timing values, warmup thresholds, `UPLOAD_RAMP_EXCLUSION_MS`, `UPLOAD_STREAM_WARMUP_BYTES`, `UPLOAD_EMA_ALPHA`) are empirically tuned — do not modify them without explicit instruction and justification.
-- If you touch reachability or URL handling, preserve debounce and dual-stack probes. URL normalization and endpoint logic lives in `ServerBackend.kt`, not in `SpeedTestEngine`.
+- If you touch reachability or URL handling, preserve debounce and dual-stack probes. URL normalization and endpoint logic lives in `ServerBackend.kt`, not in `SpeedTestEngine`. `saveUrlToHistory()` in `SpeedTestViewModel` is called only when the reachability check succeeds **and** `selectedPublicServer == null` — preserve this guard so public server picks never pollute the manual URL history.
 - If you touch `DnsResolver` or `Pinger`, update both the production implementation in `di/NetworkModule.kt` **and** all fakes in `PublicServerListLoaderTest.kt` and related tests. `DnsResolver` returns `List<InetAddress>?` (not `Boolean`).
 - If you touch the public server list latency probe, preserve the warmup-then-measure pattern in `NetworkModule.providePinger()`. A cold-start single probe inflates RTT by 3–4× due to TCP + TLS handshake overhead.
 - If you touch `ResolvedServerBackend`, check all callers of `ServerBackendResolver.resolve()` and any `.copy()` chains that might miss new fields.

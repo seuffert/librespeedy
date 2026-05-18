@@ -2,6 +2,12 @@
 
 All notable changes to LibreSpeedy are documented here.
 
+## [0.4.6] – 2026-05-18
+
+- Server URL history: the last 5 manually entered URLs that passed a reachability check are stored and offered in a dropdown when the URL field is focused; public server selections are never stored in history
+- Fix: language picker now calls `recreate()` immediately on selection, eliminating a brief flash of the old locale between dialog dismissal and Activity recreation
+- Fix: bandwidth chart sync mode now uses `max(download, upload)` as the shared y-axis ceiling instead of always anchoring to the download maximum
+
 ## [0.4.5] – 2026-05-15
 
 - In-app language switcher in the About screen (Android 13+); supports English, German, Spanish, French, Portuguese, Italian, Russian, Chinese (Simplified), Japanese, and Turkish
