@@ -2,6 +2,13 @@
 
 All notable changes to LibreSpeedy are documented here.
 
+## [0.5.0] – 2026-05-19
+
+- Country flags for public servers in the server-selection sheet, resolved offline via the bundled DB-IP Country Lite MMDB database (`com.maxmind.db:maxmind-db`); IPv4 preferred over IPv6 for lookup
+- Country flag shown next to the card title in the "Your Current IPs" card, derived from the device's active IPv4 address (falls back to IPv6 if no IPv4 is available)
+- IP card renamed from "IP Information" to "Your Current IPs" across all 10 supported locales
+- DB-IP attribution added to the About screen (CC BY 4.0 compliance)
+
 ## [0.4.6] – 2026-05-18
 
 - Server URL history: the last 5 manually entered URLs that passed a reachability check are stored and offered in a dropdown when the URL field is focused; public server selections are never stored in history

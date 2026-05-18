@@ -6,7 +6,7 @@
 
 ## Project snapshot
 - Single-module Android app (`:app` only in `settings.gradle.kts`).
-- Stack: Kotlin, Jetpack Compose, Hilt (KSP), coroutines, OkHttp.
+- Stack: Kotlin, Jetpack Compose, Hilt (KSP), coroutines, OkHttp, MaxMind DB Reader (`com.maxmind.db:maxmind-db`).
 - SDK targets: `compileSdk = 36`, `targetSdk = 36`, `minSdk = 31`.
 - Toolchain split: Gradle on JDK 25, app bytecode on JVM 17.
 - CI/CD: GitLab pipeline in `.gitlab-ci.yml` with custom Docker image (`ci/build-env/`).
@@ -28,17 +28,18 @@
 
 ## Public server list
 - `PublicServerListLoader` fetches the official list from `https://librespeed.org/backend-servers/servers.php`.
-- Load pipeline: HTTP GET → JSON parse → parallel DNS filter (`DNS_CONCURRENCY = 8`) → parallel latency probe (`PING_CONCURRENCY = 5`). Servers failing either step are excluded.
-- `DnsResolver` is a `fun interface` injected via Hilt. Production implementation: `InetAddress.getAllByName(hostname).toList()`. Returns `List<InetAddress>?` (null = failed). The first resolved address is stored as `ResolvedServerBackend.resolvedIp` — primary input for the future MaxMind GeoLite2 country-lookup iteration.
+- Load pipeline: HTTP GET → JSON parse → parallel DNS filter (`DNS_CONCURRENCY = 8`) → **country enrichment** (offline DB-IP lookup) → parallel latency probe (`PING_CONCURRENCY = 5`). Servers failing DNS or latency steps are excluded.
+- `DnsResolver` is a `fun interface` injected via Hilt. Production implementation: `InetAddress.getAllByName(hostname).toList()`. Returns `List<InetAddress>?` (null = failed). The first resolved address is stored as `ResolvedServerBackend.resolvedIp` — **IPv4 preferred over IPv6** (selects the first `Inet4Address`; falls back to IPv6 only if no IPv4 is available). This IP is then fed to `CountryLookupRepository` to populate `ResolvedServerBackend.countryCode`.
 - `Pinger` is a `fun interface` injected via Hilt. Production implementation in `di/NetworkModule.kt` uses a dedicated `OkHttpClient` with 3 s connect/read, 4 s call timeout. **Warmup-then-measure pattern**: one unmetered GET establishes TCP + TLS; a second timed GET on the warm keep-alive socket records the RTT. This yields values comparable to `measurePing()` (not 3–4× inflated by handshake overhead).
-- `ResolvedServerBackend` carries two geo-lookup fields: `resolvedIp: String?` (populated after DNS filter) and `countryCode: String?` (always `null` until MaxMind is integrated). `countryFlagEmoji(countryCode)` in `ServerSelectionSheet.kt` converts a non-null ISO 3166-1 alpha-2 code to a flag emoji automatically.
+- `CountryLookupRepository` is a `@Singleton` Hilt component. It opens `assets/dbip-country.mmdb` (DB-IP Country Lite, CC BY 4.0) lazily on first use via `com.maxmind.db:maxmind-db` and exposes `lookupCountry(ip: String?): String?` returning an ISO 3166-1 alpha-2 code. No Jackson dependency; the MMDB reader returns plain `Map<String, Any?>`. Returns `null` gracefully for private/reserved ranges or if the asset is unavailable.
+- `ResolvedServerBackend` carries two geo-lookup fields: `resolvedIp: String?` (populated after DNS filter, IPv4 preferred) and `countryCode: String?` (populated by `CountryLookupRepository` after DNS filter). `countryFlagEmoji(countryCode)` in `ServerSelectionSheet.kt` converts a non-null ISO 3166-1 alpha-2 code to a flag emoji; falls back to "🌐" when null.
 - All `SpeedTestEngine` public methods accept `preResolvedBackend: ResolvedServerBackend?`. When non-null the backend is used as-is, preserving any custom endpoint overrides (`dlURL`, `ulURL`, `pingURL`, `getIpURL`) from the public list. Never re-resolve from the raw URL when a `ResolvedServerBackend` is already available.
-- `SpeedTestViewModel` stores `publicServerList`, `selectedPublicServer`, `isServerListSheetOpen`, and `serverUrlHistory` in `SpeedTestUiState`. Public server selections are **not** persisted to `SharedPreferences` — the list is fetched fresh each session; the `ResolvedServerBackend` cannot be reconstructed from the URL alone. `serverUrlHistory` (last 5 manually entered URLs that passed a reachability check, LRU order) **is** persisted under `PREFS_KEY_SERVER_HISTORY = "server_url_history"` as a newline-separated string.
+- `SpeedTestViewModel` stores `publicServerList`, `selectedPublicServer`, `isServerListSheetOpen`, `serverUrlHistory`, and `ipCountryCode` in `SpeedTestUiState`. Public server selections are **not** persisted to `SharedPreferences` — the list is fetched fresh each session; the `ResolvedServerBackend` cannot be reconstructed from the URL alone. `serverUrlHistory` (last 5 manually entered URLs that passed a reachability check, LRU order) **is** persisted under `PREFS_KEY_SERVER_HISTORY = "server_url_history"` as a newline-separated string.
 
 ## Server selection UI conventions
 - Server list is rendered as a `ModalBottomSheet` (`ui/components/ServerSelectionSheet.kt`), sorted ascending by `pingMs`.
 - Ping badge colours: ≤ 50 ms → `MaterialTheme.colorScheme.primary` (green in default theme) / ≤ 150 ms → secondary / > 150 ms → error.
-- Leading slot per row: `countryFlagEmoji(server.countryCode)` — shows 🌐 now, real flag once MaxMind populates `countryCode`.
+- Leading slot per row: `countryFlagEmoji(server.countryCode)` — shows the real country flag when `countryCode` is non-null (populated from the bundled DB-IP database), falls back to "🌐" otherwise.
 - When a public server is selected the URL `OutlinedTextField` transforms in-place (`readOnly = true`, label = "Selected server", leading icon = flag, trailing icon = ×). No `supportingText` — avoids layout shift. Tapping × calls `onServerUrlChange("")` which clears `selectedPublicServer` via existing ViewModel logic.
 
 ## Throughput and measurement behavior
@@ -100,12 +101,13 @@
 - If you touch benchmark logic, review both `SpeedTestEngine.kt` and `SpeedTestViewModel.kt`. The benchmark constants in `SpeedTestEngine.Companion` (`PROTOCOL_OVERHEAD_FACTOR`, stream counts, timing values, warmup thresholds, `UPLOAD_RAMP_EXCLUSION_MS`, `UPLOAD_STREAM_WARMUP_BYTES`, `UPLOAD_EMA_ALPHA`) are empirically tuned — do not modify them without explicit instruction and justification.
 - If you touch reachability or URL handling, preserve debounce and dual-stack probes. URL normalization and endpoint logic lives in `ServerBackend.kt`, not in `SpeedTestEngine`. `saveUrlToHistory()` in `SpeedTestViewModel` is called only when the reachability check succeeds **and** `selectedPublicServer == null` — preserve this guard so public server picks never pollute the manual URL history.
 - If you touch `DnsResolver` or `Pinger`, update both the production implementation in `di/NetworkModule.kt` **and** all fakes in `PublicServerListLoaderTest.kt` and related tests. `DnsResolver` returns `List<InetAddress>?` (not `Boolean`).
+- If you touch `CountryLookupRepository`, remember it is injected into both `PublicServerListLoader` (server list country flags) and `SpeedTestViewModel` (IP card country flag). Update fakes/mocks in `PublicServerListLoaderTest.kt` and `SpeedTestViewModelTest.kt`. The bundled MMDB file lives at `app/src/main/assets/dbip-country.mmdb` and must be updated monthly by replacing the file. IPv4 is always preferred over IPv6 for lookups — preserve this in `filterByDns()` (`Inet4Address` first-pick logic).
 - If you touch the public server list latency probe, preserve the warmup-then-measure pattern in `NetworkModule.providePinger()`. A cold-start single probe inflates RTT by 3–4× due to TCP + TLS handshake overhead.
 - If you touch `ResolvedServerBackend`, check all callers of `ServerBackendResolver.resolve()` and any `.copy()` chains that might miss new fields.
 - If you touch DI setup, verify:
   - `LibreSpeedyApp`
   - `@AndroidEntryPoint` on `MainActivity`
-  - constructor injection in `SpeedTestViewModel` and `SpeedTestEngine`
+  - constructor injection in `SpeedTestViewModel`, `SpeedTestEngine`, `PublicServerListLoader`, and `CountryLookupRepository`
 - After non-trivial changes, run the smoke check command before finalizing.
 
 ## AI behaviour

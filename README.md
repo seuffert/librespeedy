@@ -28,8 +28,8 @@ It measures ping, jitter, download, and upload with a privacy-first design and a
 - Protocol-overhead adjusted throughput display (raw + calculated values in state/tests).
 - Reachability checks for both IPv4 and IPv6 before test start.
 - Automatic test stop and re-check when Android reports real network transitions.
-- **Public server list** — browse and select from the official librespeed.org sponsored servers, sorted by ping.
-- IP information card with one-tap clipboard copy.
+- **Public server list** — browse and select from the official librespeed.org sponsored servers, sorted by ping; each server shows its country flag resolved offline from the bundled DB-IP Country Lite database.
+- **Your Current IPs** card — shows the device's active IPv4/IPv6 addresses with a country flag and one-tap clipboard copy.
 - **In-app language switcher** — 10 languages (EN, DE, ES, FR, PT, IT, RU, ZH, JA, TR), accessible from the About screen (Android 13+).
 
 ## Requirements
@@ -86,7 +86,8 @@ This project was developed with AI coding assistance. All AI-generated code was 
 - `SpeedTestViewModel.kt`: orchestration and UI state.
 - `SpeedTestEngine.kt`: networking and benchmark logic.
 - `ServerBackend.kt`: URL normalisation, endpoint resolution, `ResolvedServerBackend`.
-- `PublicServerListLoader.kt`: fetches, parses, DNS-validates, and latency-probes the public server list.
+- `PublicServerListLoader.kt`: fetches, parses, DNS-validates, latency-probes, and country-enriches the public server list.
+- `CountryLookupRepository.kt`: offline ISO country-code lookup via the bundled DB-IP Country Lite MMDB (`assets/dbip-country.mmdb`).
 - `DnsResolver.kt` / `Pinger.kt`: injectable interfaces for DNS and latency probing (facilitates unit testing without network).
 - `di/NetworkModule.kt`: Hilt providers for `OkHttpClient`, `DnsResolver`, `Pinger`.
 - `ui/screen/`: app screens (`SpeedTestScreen.kt`, `LibreSpeedyAppRoot.kt`).
@@ -111,5 +112,6 @@ Licensed under the Apache License 2.0. See [LICENSE](LICENSE).
 ## Acknowledgments
 
 - [LibreSpeed](https://github.com/librespeed/speedtest)
+- IP geolocation data by [DB-IP](https://db-ip.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - This project is supported by GitLab through the [GitLab for Open Source Program](https://about.gitlab.com/solutions/open-source/).
 - Developed with AI coding assistance. All AI-generated code was reviewed by human contributors.
