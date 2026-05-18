@@ -112,4 +112,6 @@
     <string name="help_dialog_title">Primeros pasos</string>
     <string name="help_dialog_body">Ingresa la URL de un servidor LibreSpeed directamente en el campo de dirección, o toca el ícono de globo 🌐 para explorar la lista pública y seleccionar uno.\n\nUna vez que el servidor sea accesible, toca Iniciar IPv4 o Iniciar IPv6 para comenzar la prueba.</string>
     <string name="help_dialog_ok">Entendido</string>
+    <!-- Server URL history dropdown -->
+    <string name="server_url_history_recent">Recientes</string>
 </resources>

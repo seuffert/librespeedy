@@ -110,5 +110,7 @@
     <string name="language_chinese">中文（简体）</string>
     <string name="language_japanese">日语</string>
     <string name="language_turkish">土耳其语</string>
+    <!-- Server URL history dropdown -->
+    <string name="server_url_history_recent">最近</string>
 </resources>
 

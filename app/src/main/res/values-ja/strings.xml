@@ -110,5 +110,7 @@
     <string name="language_chinese">中国語（簡体）</string>
     <string name="language_japanese">日本語</string>
     <string name="language_turkish">トルコ語</string>
+    <!-- Server URL history dropdown -->
+    <string name="server_url_history_recent">履歴</string>
 </resources>
 

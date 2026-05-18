@@ -110,5 +110,7 @@
     <string name="language_chinese">Çince (Basitleştirilmiş)</string>
     <string name="language_japanese">Japonca</string>
     <string name="language_turkish">Türkçe</string>
+    <!-- Server URL history dropdown -->
+    <string name="server_url_history_recent">Son kullanılanlar</string>
 </resources>
 

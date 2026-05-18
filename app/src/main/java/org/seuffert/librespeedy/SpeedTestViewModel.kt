@@ -30,6 +30,12 @@ data class BandwidthSample(
 
 data class SpeedTestUiState(
     val serverUrl: String = "",
+    /**
+     * The last 5 manually entered server URLs that were verified reachable
+     * (at least one of IPv4/IPv6 check succeeded), ordered most-recently-used first.
+     * Public server selections are never stored here.
+     */
+    val serverUrlHistory: List<String> = emptyList(),
     val phase: TestPhase = TestPhase.IDLE,
     val ping: Double = 0.0,
     val jitter: Double = 0.0,
@@ -97,7 +103,14 @@ class SpeedTestViewModel @Inject constructor(
 
     private val prefs = application.getSharedPreferences("librespeedy", Context.MODE_PRIVATE)
     private val _state = MutableStateFlow(
-        SpeedTestUiState(serverUrl = prefs.getString("server_url", "") ?: "")
+        SpeedTestUiState(
+            serverUrl = prefs.getString("server_url", "") ?: "",
+            serverUrlHistory = run {
+                val raw = prefs.getString(PREFS_KEY_SERVER_HISTORY, "") ?: ""
+                if (raw.isBlank()) emptyList()
+                else raw.split("\n").filter { it.isNotBlank() }
+            },
+        )
     )
     val state: StateFlow<SpeedTestUiState> = _state.asStateFlow()
 
@@ -142,6 +155,8 @@ class SpeedTestViewModel @Inject constructor(
         private const val CHART_MAX_SAMPLES = 120
         private const val PREFS_KEY_DISCLAIMER_ACKNOWLEDGED = "public_server_disclaimer_ack"
         private const val PREFS_KEY_HELP_SHOWN = "help_shown"
+        private const val PREFS_KEY_SERVER_HISTORY = "server_url_history"
+        private const val MAX_SERVER_HISTORY = 5
     }
 
     fun onServerUrlChange(url: String) {
@@ -150,6 +165,43 @@ class SpeedTestViewModel @Inject constructor(
         _state.update { it.copy(serverUrl = url, selectedPublicServer = null) }
         prefs.edit { putString("server_url", url) }
         checkServerUrl()
+    }
+
+    /**
+     * Called when the user picks a URL from the server URL history dropdown.
+     *
+     * Moves the selected URL to the top of the history list immediately (before the
+     * reachability check completes) — the server was already verified when it was added,
+     * so promoting it right away gives the expected UX. The subsequent [checkServerUrl]
+     * triggered by [onServerUrlChange] will call [saveUrlToHistory] again on success,
+     * which is a no-op since the URL is already at position 0.
+     *
+     * Never called for public server selections — history is manual-entry only.
+     */
+    @Suppress("unused") // called via viewModel::onServerHistorySelected in SpeedTestScreen
+    fun onServerHistorySelected(url: String) {
+        Log.d(TAG, "onServerHistorySelected(): url='$url' (moved to top of history, triggering reachability check)")
+        saveUrlToHistory(url)
+        onServerUrlChange(url)
+    }
+
+    /**
+     * Adds or moves [url] to the front of the persisted server URL history.
+     * If [url] already exists in the list it is removed from its current position
+     * and inserted at index 0 (LRU promotion).  The list is then truncated to
+     * [MAX_SERVER_HISTORY] and written back to SharedPreferences.
+     *
+     * Thread safety: must only be called from the Main thread (all callers go through
+     * the ViewModel's [viewModelScope] or direct UI callbacks).
+     */
+    private fun saveUrlToHistory(url: String) {
+        val normalized = url.trim()
+        if (normalized.isBlank()) return
+        val updated = (listOf(normalized) + _state.value.serverUrlHistory.filter { it != normalized })
+            .take(MAX_SERVER_HISTORY)
+        Log.d(TAG, "saveUrlToHistory(): saved ${updated.size} entries (top='$normalized')")
+        prefs.edit { putString(PREFS_KEY_SERVER_HISTORY, updated.joinToString("\n")) }
+        _state.update { it.copy(serverUrlHistory = updated) }
     }
 
     /**
@@ -476,6 +528,12 @@ class SpeedTestViewModel @Inject constructor(
                         preflightIpv4 = v4Ip,
                         preflightIpv6 = v6Ip,
                     )
+                }
+
+                // Persist to history if this is a manually entered URL that actually works.
+                // Public server selections are excluded: selectedPublicServer is non-null for them.
+                if ((v4Reachable || v6Reachable) && _state.value.selectedPublicServer == null) {
+                    saveUrlToHistory(url)
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 Log.d(TAG, "Reachability check cancelled")

@@ -112,4 +112,6 @@
     <string name="help_dialog_title">Getting Started</string>
     <string name="help_dialog_body">Enter a LibreSpeed server URL directly into the address field — or tap the 🌐 globe icon to browse the public server list and pick one.\n\nOnce a server is reachable, tap Start IPv4 or Start IPv6 to run the speed test.</string>
     <string name="help_dialog_ok">Got it</string>
+    <!-- Server URL history dropdown -->
+    <string name="server_url_history_recent">Recent</string>
 </resources>

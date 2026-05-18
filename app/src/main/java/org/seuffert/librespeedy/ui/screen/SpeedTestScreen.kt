@@ -4,7 +4,10 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.res.Configuration
 import android.os.Build
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,6 +27,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.NetworkPing
 import androidx.compose.material.icons.filled.Public
@@ -34,6 +38,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,11 +52,15 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -58,6 +68,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -88,6 +99,7 @@ fun SpeedTestScreen(
     SpeedTestScreenContent(
         state = state,
         onServerUrlChange = viewModel::onServerUrlChange,
+        onServerHistorySelected = viewModel::onServerHistorySelected,
         onStartTest = viewModel::startTest,
         onStopTest = viewModel::stopTest,
         onLoadPublicList = viewModel::loadPublicServerList,
@@ -107,6 +119,7 @@ fun SpeedTestScreen(
 private fun SpeedTestScreenContent(
     state: SpeedTestUiState,
     onServerUrlChange: (String) -> Unit,
+    onServerHistorySelected: (String) -> Unit,
     onStartTest: (Boolean) -> Unit,
     onStopTest: () -> Unit,
     onLoadPublicList: () -> Unit,
@@ -240,22 +253,90 @@ private fun SpeedTestScreenContent(
                         )
                     } else {
                         // ---- URL-entry mode ----
-                        OutlinedTextField(
-                            value = state.serverUrl,
-                            onValueChange = onServerUrlChange,
-                            label = { Text(stringResource(R.string.server_url)) },
-                            placeholder = { Text(stringResource(R.string.server_url_placeholder)) },
-                            singleLine = true,
-                            modifier = Modifier.weight(1f),
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Uri,
-                                imeAction = ImeAction.Done,
-                            ),
-                            keyboardActions = KeyboardActions(
-                                onDone = { focusManager.clearFocus() },
-                            ),
-                            enabled = !isRunning,
-                        )
+                        // Wrap in a Box so the history DropdownMenu anchors directly below
+                        // the text field without affecting the surrounding Row weights.
+                        var showHistory by remember { mutableStateOf(false) }
+
+                        // Use an InteractionSource to detect every press on the field —
+                        // including re-taps when it is already focused.  onFocusChanged alone
+                        // misses those because it only fires on focus *transitions*.
+                        val historyInteractionSource = remember { MutableInteractionSource() }
+                        LaunchedEffect(historyInteractionSource) {
+                            historyInteractionSource.interactions.collect { interaction ->
+                                if (interaction is PressInteraction.Release) {
+                                    // Let DropdownMenu.expanded guard visibility when history
+                                    // is empty; always setting true here keeps the logic simple.
+                                    showHistory = true
+                                }
+                            }
+                        }
+
+                        Box(modifier = Modifier.weight(1f)) {
+                            OutlinedTextField(
+                                value = state.serverUrl,
+                                onValueChange = { newUrl ->
+                                    // Hide history dropdown as soon as the user starts typing —
+                                    // they are entering a new URL, not picking from the list.
+                                    showHistory = false
+                                    onServerUrlChange(newUrl)
+                                },
+                                label = { Text(stringResource(R.string.server_url)) },
+                                placeholder = { Text(stringResource(R.string.server_url_placeholder)) },
+                                singleLine = true,
+                                interactionSource = historyInteractionSource,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    // Hide the dropdown when focus truly leaves the field
+                                    // (keyboard dismissed, another element tapped, navigation).
+                                    .onFocusChanged { if (!it.isFocused) showHistory = false },
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Uri,
+                                    imeAction = ImeAction.Done,
+                                ),
+                                keyboardActions = KeyboardActions(
+                                    onDone = { focusManager.clearFocus() },
+                                ),
+                                enabled = !isRunning,
+                            )
+
+                            // History dropdown — shown when the field is focused/pressed and
+                            // history is non-empty. Each entry was previously verified reachable.
+                            DropdownMenu(
+                                expanded = showHistory && state.serverUrlHistory.isNotEmpty(),
+                                onDismissRequest = { showHistory = false },
+                            ) {
+                                // Non-interactive section header
+                                Text(
+                                    text = stringResource(R.string.server_url_history_recent),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                                )
+                                state.serverUrlHistory.forEach { historyUrl ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = historyUrl,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Default.History,
+                                                // Decorative — the URL text is the meaningful label
+                                                contentDescription = null,
+                                            )
+                                        },
+                                        onClick = {
+                                            showHistory = false
+                                            focusManager.clearFocus()
+                                            onServerHistorySelected(historyUrl)
+                                        },
+                                    )
+                                }
+                            }
+                        }
                     }
 
                     // Globe button:
@@ -567,6 +648,10 @@ private fun SpeedTestScreenPreview() {
                 statusText = "IPv4 ✓ • IPv6 ✓",
                 preflightIpv4 = "198.51.100.7",
                 preflightIpv6 = "2001:db8::7",
+                serverUrlHistory = listOf(
+                    "https://speed.example.com",
+                    "https://speedtest.another.net",
+                ),
                 downloadSamples = listOf(
                     BandwidthSample(0.0f, 40.0),
                     BandwidthSample(0.25f, 120.0),
@@ -583,6 +668,7 @@ private fun SpeedTestScreenPreview() {
                 ),
             ),
             onServerUrlChange = {},
+            onServerHistorySelected = {},
             onStartTest = {},
             onStopTest = {},
             onLoadPublicList = {},
@@ -638,6 +724,7 @@ private fun SpeedTestScreenDarkRunningPreview() {
                 ),
             ),
             onServerUrlChange = {},
+            onServerHistorySelected = {},
             onStartTest = {},
             onStopTest = {},
             onLoadPublicList = {},
@@ -652,6 +739,8 @@ private fun SpeedTestScreenDarkRunningPreview() {
         )
     }
 }
+
+
 
 
 

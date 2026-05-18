@@ -110,5 +110,7 @@
     <string name="language_chinese">Chinês (Simplificado)</string>
     <string name="language_japanese">Japonês</string>
     <string name="language_turkish">Turco</string>
+    <!-- Server URL history dropdown -->
+    <string name="server_url_history_recent">Recentes</string>
 </resources>
 
