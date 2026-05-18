@@ -66,6 +66,8 @@
     <string name="about_ack_title">Teşekkürler</string>
     <string name="about_ack_librespeed">LibreSpeed projesi tarafından desteklenmektedir.</string>
     <string name="about_ack_gitlab">GitLab for Open Source programı aracılığıyla GitLab tarafından desteklenmektedir.</string>
+    <string name="about_ack_dbip">Genel sunucu listesi için IP coğrafi konum verileri, CC BY 4.0 lisansı kapsamında DB-IP tarafından sağlanmaktadır.</string>
+    <string name="about_dbip_link">DB-IP — IP Coğrafi Konumu</string>
     <string name="about_ack_ai">AI yardımıyla geliştirilmiştir. AI tarafından oluşturulan tüm kodlar insan katkıcılar tarafından incelenmiştir.</string>
     <string name="about_ack_ai_section_title">AI desteği</string>
     <string name="about_gitlab_oss_program">GitLab for Open Source Program</string>

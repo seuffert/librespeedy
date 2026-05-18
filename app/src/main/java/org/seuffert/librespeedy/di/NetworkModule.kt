@@ -35,7 +35,7 @@ object NetworkModule {
      * [org.seuffert.librespeedy.PublicServerListLoader.filterByDns] can capture
      * the first address and store it in
      * [org.seuffert.librespeedy.ResolvedServerBackend.resolvedIp] for the
-     * upcoming MaxMind GeoLite2 country-lookup iteration.
+     * DB-IP country-lookup step that follows.
      *
      * Any exception (NXDOMAIN, network error, timeout, …) is caught and returned
      * as `null` so the loader can drop the server silently.

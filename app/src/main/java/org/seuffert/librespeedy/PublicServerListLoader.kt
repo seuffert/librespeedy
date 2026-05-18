@@ -15,6 +15,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
+import java.net.Inet4Address
 import java.net.InetAddress
 import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
@@ -45,6 +46,8 @@ data class PublicServerListResult(
  * 2. JSON parse → list of [ResolvedServerBackend] (malformed entries skipped).
  * 3. Parallel DNS lookup for every hostname (up to [DNS_CONCURRENCY] in flight);
  *    servers whose hostname does not resolve to at least one address are dropped.
+ * 3b. Country code enrichment via the bundled DB-IP database (offline, O(n) fast).
+ *    Populates [ResolvedServerBackend.countryCode] from [ResolvedServerBackend.resolvedIp].
  *
  * Only one fetch+parse+filter operation runs at a time thanks to a [Mutex].
  * Concurrent callers wait for the in-flight operation to complete.
@@ -57,6 +60,7 @@ class PublicServerListLoader @Inject constructor(
     private val okHttpClient: OkHttpClient,
     private val dnsResolver: DnsResolver,
     private val pinger: Pinger,
+    private val countryLookup: CountryLookupRepository,
 ) {
     private val mutex = Mutex()
 
@@ -116,9 +120,22 @@ class PublicServerListLoader @Inject constructor(
                     "load() DNS filter complete: ${filtered.size}/${parsed.size} servers passed",
                 )
 
+                // ── Step 3b: Country code enrichment ─────────────────────────
+                // Offline DB-IP lookup using the resolved IP from the DNS step.
+                // Returns null for any IP not found in the database (private/
+                // reserved ranges, etc.), which is handled gracefully by the UI.
+                val withCountry = filtered.map { server ->
+                    server.copy(countryCode = countryLookup.lookupCountry(server.resolvedIp))
+                }
+                Log.d(
+                    TAG,
+                    "load() country enrichment complete: " +
+                        "${withCountry.count { it.countryCode != null }}/${withCountry.size} servers have a country code",
+                )
+
                 // ── Step 4: Latency probe ─────────────────────────────────────
-                Log.d(TAG, "load() starting latency probes for ${filtered.size} servers")
-                val probed = probeLatency(filtered, onPingProgress)
+                Log.d(TAG, "load() starting latency probes for ${withCountry.size} servers")
+                val probed = probeLatency(withCountry, onPingProgress)
                 val reachable = probed.filter { it.pingMs != null }
                 Log.d(
                     TAG,
@@ -211,8 +228,10 @@ class PublicServerListLoader @Inject constructor(
      *
      * The first resolved [InetAddress] is stored in
      * [ResolvedServerBackend.resolvedIp] as a string for each passing server.
-     * This IP address is the primary input for the MaxMind GeoLite2 country-lookup
-     * that will populate [ResolvedServerBackend.countryCode] in a future iteration.
+     * IPv4 addresses are preferred over IPv6 — if both are returned by the resolver
+     * the [Inet4Address] is chosen; IPv6 is used only when no IPv4 is available.
+     * This IP address is then used by the country-enrichment step in [load]
+     * to populate [ResolvedServerBackend.countryCode] via the bundled DB-IP database.
      *
      * `internal` for direct testing with a controlled [DnsResolver] fake.
      */
@@ -234,8 +253,12 @@ class PublicServerListLoader @Inject constructor(
                     val n = checkedCount.incrementAndGet()
                     onProgress?.invoke(n, total)
                     if (!addresses.isNullOrEmpty()) {
-                        // Capture the first resolved address for future MaxMind geo-lookup.
-                        val resolvedIp = addresses.firstOrNull()?.hostAddress
+                        // Prefer IPv4 for country lookup — DB-IP coverage is more
+                        // complete for IPv4, and MMDB IPv4 trees are faster to walk.
+                        // Fall back to IPv6 only if no IPv4 address was resolved.
+                        val preferred = addresses.firstOrNull { it is Inet4Address }
+                            ?: addresses.first()
+                        val resolvedIp = preferred.hostAddress
                         Log.d(
                             TAG,
                             "filterByDns() [$n/$total] OK   : $hostname → $resolvedIp (${server.name})",

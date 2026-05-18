@@ -52,8 +52,8 @@ import org.seuffert.librespeedy.ui.theme.LibreSpeedyTheme
  * Each row shows:
  * - A flag emoji derived from [ResolvedServerBackend.countryCode] via
  *   [countryFlagEmoji], or "🌐" as a placeholder if the country code is not yet
- *   known.  The MaxMind GeoLite2 integration in a future iteration will populate
- *   that field and the flags will appear automatically.
+ *   known.  [ResolvedServerBackend.countryCode] is populated from the bundled
+ *   DB-IP database during the public server list load.
  * - Server name, hostname, and optional sponsor name.
  * - A colour-coded ping badge (green ≤ 50 ms / secondary ≤ 150 ms / error > 150 ms).
  * - A checkmark on the currently selected server.
@@ -173,8 +173,8 @@ private fun ServerListItem(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // ── Flag / country placeholder ────────────────────────────────────────
-        // countryFlagEmoji() returns the real emoji when ResolvedServerBackend.countryCode
-        // is set (MaxMind GeoLite2 future iteration) or falls back to "🌐".
+        // countryFlagEmoji() returns the real flag emoji when countryCode is non-null
+        // (populated from the bundled DB-IP database), or falls back to "🌐".
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier.size(32.dp),
@@ -275,15 +275,16 @@ private fun PingBadge(pingMs: Long) {
  * corresponding regional indicator symbol emoji pair (🇩🇪, 🇺🇸, …).
  *
  * Returns "🌐" when [countryCode] is `null`, blank, or not exactly two ASCII
- * letters — this serves as the placeholder until the MaxMind GeoLite2 integration
- * populates [ResolvedServerBackend.countryCode].
+ * letters — this serves as the fallback for custom servers or IPs not found in
+ * the DB-IP database.
  *
  * Regional indicator symbols are consecutive Unicode code points starting at
  * U+1F1E6 (🇦).  A two-letter country code maps directly by adding the offset
  * `0x1F1E6 - 'A'.code` to each letter's code point.
  *
- * **MaxMind hook**: once [ResolvedServerBackend.countryCode] is non-null, this
- * function automatically produces the real flag without any further UI changes.
+ * [ResolvedServerBackend.countryCode] is populated from the bundled DB-IP Country
+ * Lite database during public server list loading; when non-null this function
+ * automatically produces the real flag without any further UI changes.
  */
 fun countryFlagEmoji(countryCode: String?): String {
     if (countryCode.isNullOrBlank() || countryCode.length != 2) return "🌐"

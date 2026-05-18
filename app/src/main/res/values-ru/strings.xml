@@ -66,6 +66,8 @@
     <string name="about_ack_title">Благодарности</string>
     <string name="about_ack_librespeed">Работает на основе проекта LibreSpeed.</string>
     <string name="about_ack_gitlab">При поддержке GitLab в рамках программы GitLab for Open Source.</string>
+    <string name="about_ack_dbip">Данные геолокации IP для публичного списка серверов предоставлены DB-IP, под лицензией CC BY 4.0.</string>
+    <string name="about_dbip_link">DB-IP — Геолокация IP</string>
     <string name="about_ack_ai">Разработано с помощью ИИ. Весь код, сгенерированный ИИ, проверен разработчиками-людьми.</string>
     <string name="about_ack_ai_section_title">Помощь ИИ</string>
     <string name="about_gitlab_oss_program">GitLab for Open Source Program</string>

@@ -66,6 +66,8 @@
     <string name="about_ack_title">謝辞</string>
     <string name="about_ack_librespeed">LibreSpeed プロジェクトを基盤としています。</string>
     <string name="about_ack_gitlab">GitLab for Open Source プログラムを通じて GitLab に支援されています。</string>
+    <string name="about_ack_dbip">公開サーバーリストの IP ジオロケーションデータは DB-IP が提供し、CC BY 4.0 ライセンスに基づいています。</string>
+    <string name="about_dbip_link">DB-IP — IP ジオロケーション</string>
     <string name="about_ack_ai">AI アシスタントを活用して開発。AI が生成したすべてのコードは人間の貢献者がレビューしています。</string>
     <string name="about_ack_ai_section_title">AI アシスタント</string>
     <string name="about_gitlab_oss_program">GitLab for Open Source Program</string>

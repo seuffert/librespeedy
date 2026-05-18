@@ -91,6 +91,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.okhttp)
+    implementation(libs.maxmind.db)
     implementation(libs.material)
     implementation(libs.androidx.compose.ui.text)
     implementation(libs.androidx.core.splashscreen)

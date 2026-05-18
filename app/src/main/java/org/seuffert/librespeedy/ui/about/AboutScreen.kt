@@ -222,6 +222,12 @@ fun AboutScreen(onBack: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.about_ack_dbip),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Spacer(Modifier.height(12.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -250,6 +256,10 @@ fun AboutScreen(onBack: () -> Unit) {
                     label = stringResource(R.string.about_gitlab_oss_program),
                     leadingIconRes = R.drawable.ic_gitlab_logo,
                     onClick = { uriHandler.openUri("https://about.gitlab.com/solutions/open-source/") },
+                )
+                AboutLinkRow(
+                    label = stringResource(R.string.about_dbip_link),
+                    onClick = { uriHandler.openUri("https://db-ip.com") },
                 )
             }
 

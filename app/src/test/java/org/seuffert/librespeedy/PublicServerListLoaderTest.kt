@@ -2,6 +2,7 @@ package org.seuffert.librespeedy
 
 import android.util.Log
 import io.mockk.every
+import io.mockk.mockk
 import io.mockk.mockkStatic
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
@@ -23,6 +24,10 @@ import java.net.InetAddress
 class PublicServerListLoaderTest {
 
     private lateinit var loader: PublicServerListLoader
+    /** No-op country lookup: always returns null (no real DB in unit tests). */
+    private val noOpCountryLookup: CountryLookupRepository = mockk {
+        every { lookupCountry(any()) } returns null
+    }
     /**
      * Default DNS resolver: every hostname resolves to a fake address.
      * Uses [InetAddress.getByAddress] with raw bytes to avoid any real network I/O.
@@ -42,7 +47,7 @@ class PublicServerListLoaderTest {
         every { Log.e(any<String>(), any<String>()) } returns 0
         every { Log.e(any<String>(), any<String>(), any<Throwable>()) } returns 0
 
-        loader = PublicServerListLoader(okhttp3.OkHttpClient(), allPassDns, fixedPinger)
+        loader = PublicServerListLoader(okhttp3.OkHttpClient(), allPassDns, fixedPinger, noOpCountryLookup)
     }
 
     // -------------------------------------------------------------------------
@@ -338,10 +343,10 @@ class PublicServerListLoaderTest {
     // -------------------------------------------------------------------------
 
     private fun loaderWithDns(dns: DnsResolver) =
-        PublicServerListLoader(okhttp3.OkHttpClient(), dns, fixedPinger)
+        PublicServerListLoader(okhttp3.OkHttpClient(), dns, fixedPinger, noOpCountryLookup)
 
     private fun loaderWith(dns: DnsResolver = allPassDns, pinger: Pinger = fixedPinger) =
-        PublicServerListLoader(okhttp3.OkHttpClient(), dns, pinger)
+        PublicServerListLoader(okhttp3.OkHttpClient(), dns, pinger, noOpCountryLookup)
 
     @Test
     fun `filterByDns keeps servers whose hostname resolves`() = runTest {
@@ -471,7 +476,7 @@ class PublicServerListLoaderTest {
     @Test
     fun `probeLatency stores null pingMs when pinger returns null`() = runTest {
         val servers = loader.parseServerList(serverJson())
-        val probed = loaderWith(pinger = Pinger { null }).probeLatency(servers)
+        val probed = loaderWith(pinger = { null }).probeLatency(servers)
 
         assertEquals(1, probed.size)
         assertNull(probed[0].pingMs)

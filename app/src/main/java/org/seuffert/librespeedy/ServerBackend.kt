@@ -39,24 +39,22 @@ data class ResolvedServerBackend(
      *
      * `null` for manually entered custom servers or if population was skipped.
      *
-     * **Upcoming use**: this IP is the primary input for the MaxMind GeoLite2
-     * country-lookup integration.  Once that iteration lands, [countryCode] will be
-     * derived from this value.  The server-selection sheet already has a flag
-     * placeholder slot that will render the real flag emoji as soon as [countryCode]
-     * is non-null.
+     * This IP is the input for the DB-IP country-lookup step in
+     * [org.seuffert.librespeedy.PublicServerListLoader.load], which populates [countryCode].
      */
     val resolvedIp: String? = null,
     /**
      * ISO 3166-1 alpha-2 country code for the server's location (e.g. "DE", "US").
      *
-     * **Always `null` in this release.**
+     * Populated from the bundled DB-IP Country Lite database by
+     * [org.seuffert.librespeedy.CountryLookupRepository] during
+     * [org.seuffert.librespeedy.PublicServerListLoader.load].
+     * `null` for custom servers, private/reserved IP ranges, or if the
+     * DB-IP asset could not be opened.
      *
-     * Will be populated by the MaxMind GeoLite2 integration in a future iteration.
-     * The server-selection UI already renders a "🌐" placeholder in the flag slot
-     * and will switch to the real country flag emoji automatically once this field
-     * is non-null — no further UI changes required.
-     *
-     * Derived from [resolvedIp] via an offline GeoLite2 database lookup.
+     * The server-selection UI renders the country flag emoji via
+     * [org.seuffert.librespeedy.ui.components.countryFlagEmoji]; falls back to "🌐"
+     * when this field is `null`.
      */
     val countryCode: String? = null,
 )
@@ -81,8 +79,8 @@ object ServerBackendResolver {
          */
         resolvedIp: String? = null,
         /**
-         * ISO 3166-1 alpha-2 country code placeholder.  Always `null` until the
-         * MaxMind GeoLite2 integration is added.
+         * ISO 3166-1 alpha-2 country code from the DB-IP lookup step.
+         * `null` for custom servers or when the IP is not found in the database.
          */
         countryCode: String? = null,
     ): ResolvedServerBackend {

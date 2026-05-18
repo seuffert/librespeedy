@@ -66,6 +66,8 @@
     <string name="about_ack_title">致谢</string>
     <string name="about_ack_librespeed">由 LibreSpeed 项目驱动。</string>
     <string name="about_ack_gitlab">由 GitLab 通过 GitLab for Open Source 计划提供支持。</string>
+    <string name="about_ack_dbip">公共服务器列表的 IP 地理位置数据由 DB-IP 提供，遵循 CC BY 4.0 许可。</string>
+    <string name="about_dbip_link">DB-IP — IP 地理位置</string>
     <string name="about_ack_ai">在 AI 辅助下开发。所有 AI 生成的代码均由人工贡献者审查。</string>
     <string name="about_ack_ai_section_title">AI 辅助</string>
     <string name="about_gitlab_oss_program">GitLab for Open Source Program</string>
