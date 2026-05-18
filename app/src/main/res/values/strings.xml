@@ -12,7 +12,7 @@
     <string name="jitter">Jitter</string>
     <string name="download">Download</string>
     <string name="upload">Upload</string>
-    <string name="ip_information">IP Information</string>
+    <string name="ip_information">Your Current IPs</string>
     <string name="ip_information_ipv4">IPv4: %1$s</string>
     <string name="ip_information_ipv6">IPv6: %1$s</string>
     <string name="bandwidth_chart_title">Bandwidth over time</string>

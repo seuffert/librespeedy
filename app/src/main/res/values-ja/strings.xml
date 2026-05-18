@@ -13,7 +13,7 @@
     <string name="jitter">ジッター</string>
     <string name="download">ダウンロード</string>
     <string name="upload">アップロード</string>
-    <string name="ip_information">IP 情報</string>
+    <string name="ip_information">現在の IP アドレス</string>
     <string name="ip_information_ipv4">IPv4: %1$s</string>
     <string name="ip_information_ipv6">IPv6: %1$s</string>
     <string name="bandwidth_chart_title">時間帯別帯域幅</string>

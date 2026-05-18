@@ -13,7 +13,7 @@
     <string name="jitter">Gigue</string>
     <string name="download">Téléchargement</string>
     <string name="upload">Envoi</string>
-    <string name="ip_information">Informations IP</string>
+    <string name="ip_information">Vos IP actuelles</string>
     <string name="ip_information_ipv4">IPv4 : %1$s</string>
     <string name="ip_information_ipv6">IPv6 : %1$s</string>
     <string name="bandwidth_chart_title">Bande passante dans le temps</string>

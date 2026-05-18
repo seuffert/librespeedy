@@ -13,7 +13,7 @@
     <string name="jitter">Jitter</string>
     <string name="download">Download</string>
     <string name="upload">Upload</string>
-    <string name="ip_information">Informações de IP</string>
+    <string name="ip_information">Seus IPs atuais</string>
     <string name="ip_information_ipv4">IPv4: %1$s</string>
     <string name="ip_information_ipv6">IPv6: %1$s</string>
     <string name="bandwidth_chart_title">Largura de banda ao longo do tempo</string>
@@ -115,4 +115,3 @@
     <!-- Server URL history dropdown -->
     <string name="server_url_history_recent">Recentes</string>
 </resources>
-

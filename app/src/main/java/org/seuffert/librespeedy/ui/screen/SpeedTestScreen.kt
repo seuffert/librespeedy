@@ -571,6 +571,15 @@ private fun SpeedTestScreenContent(
                                     style = MaterialTheme.typography.titleSmall,
                                     modifier = Modifier.weight(1f),
                                 )
+                                // Small country flag — shown when the client IP resolves to a
+                                // known country via the bundled DB-IP database.
+                                state.ipCountryCode?.let { code ->
+                                    Text(
+                                        text = countryFlagEmoji(code),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                }
                                 Icon(
                                     imageVector = Icons.Default.ContentCopy,
                                     contentDescription = stringResource(R.string.ip_copy_cd),

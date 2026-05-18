@@ -13,7 +13,7 @@
     <string name="jitter">Fluctuación (Jitter)</string>
     <string name="download">Descarga</string>
     <string name="upload">Subida</string>
-    <string name="ip_information">Información de IP</string>
+    <string name="ip_information">Sus IPs actuales</string>
     <string name="ip_information_ipv4">IPv4: %1$s</string>
     <string name="ip_information_ipv6">IPv6: %1$s</string>
     <string name="bandwidth_chart_title">Ancho de banda en el tiempo</string>

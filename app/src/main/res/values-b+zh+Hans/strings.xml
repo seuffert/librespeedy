@@ -13,7 +13,7 @@
     <string name="jitter">抖动</string>
     <string name="download">下载</string>
     <string name="upload">上传</string>
-    <string name="ip_information">IP 信息</string>
+    <string name="ip_information">您当前的 IP</string>
     <string name="ip_information_ipv4">IPv4: %1$s</string>
     <string name="ip_information_ipv6">IPv6: %1$s</string>
     <string name="bandwidth_chart_title">带宽随时间变化</string>

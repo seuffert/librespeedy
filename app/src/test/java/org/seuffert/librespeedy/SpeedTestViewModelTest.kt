@@ -32,6 +32,9 @@ class SpeedTestViewModelTest {
     private val application = mockk<Application>(relaxed = true)
     private val engine = mockk<SpeedTestEngine>(relaxed = true)
     private val publicServerListLoader = mockk<PublicServerListLoader>(relaxed = true)
+    private val noOpCountryLookup: CountryLookupRepository = mockk {
+        every { lookupCountry(any()) } returns null
+    }
     private val sharedPrefs = mockk<SharedPreferences>(relaxed = true)
     private val prefsEditor = mockk<SharedPreferences.Editor>(relaxed = true)
     private val testDispatcher = StandardTestDispatcher()
@@ -66,7 +69,7 @@ class SpeedTestViewModelTest {
 
     @Test
     fun `onServerUrlChange should update state and trigger reachability`() = runTest {
-        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader, noOpCountryLookup)
         val newUrl = "https://newserver.com"
         
         coEvery { engine.checkReachability(newUrl, false) } returns ReachabilityResult.Success
@@ -95,7 +98,7 @@ class SpeedTestViewModelTest {
 
     @Test
     fun `stopTest should reset phase to IDLE`() = runTest {
-        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader, noOpCountryLookup)
 
         // Mocking strings for stopTest
         every { application.getString(R.string.test_stopped) } returns "Stopped"
@@ -109,7 +112,7 @@ class SpeedTestViewModelTest {
 
     @Test
     fun `onServerUrlChange with blank URL should disable reachability and clear status`() = runTest {
-        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader, noOpCountryLookup)
 
         // First set a URL with reachability
         val url = "https://server.com"
@@ -132,7 +135,7 @@ class SpeedTestViewModelTest {
 
     @Test
     fun `reachability check should show specific error for dns failure`() = runTest {
-        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader, noOpCountryLookup)
         val url = "https://invalid-domain-that-does-not-exist.com"
 
         coEvery { engine.checkReachability(url, false) } returns ReachabilityResult.DnsResolutionFailed
@@ -150,7 +153,7 @@ class SpeedTestViewModelTest {
 
     @Test
     fun `reachability check should show specific error for connection timeout`() = runTest {
-        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader, noOpCountryLookup)
         val url = "https://server.example.com"
 
         coEvery { engine.checkReachability(url, false) } returns ReachabilityResult.ConnectionTimeout
@@ -191,7 +194,7 @@ class SpeedTestViewModelTest {
             30.0 to 31.5
         }
 
-        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader, noOpCountryLookup)
         viewModel.onServerUrlChange(url)
         advanceUntilIdle()
 
@@ -205,7 +208,7 @@ class SpeedTestViewModelTest {
 
     @Test
     fun `onServerUrlChange should populate ip info from reachability ips`() = runTest {
-        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader, noOpCountryLookup)
         val url = "https://server.com"
 
         coEvery { engine.checkReachability(url, false) } returns ReachabilityResult.SuccessWithIp("198.51.100.7")
@@ -222,7 +225,7 @@ class SpeedTestViewModelTest {
 
     @Test
     fun `onServerUrlChange should fallback to fetchIpInfo for preflight ips`() = runTest {
-        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader, noOpCountryLookup)
         val url = "https://server.com"
 
         coEvery { engine.checkReachability(url, false) } returns ReachabilityResult.Success
@@ -238,7 +241,7 @@ class SpeedTestViewModelTest {
     }
 
     @Test
-    fun `onSystemNetworkChanged should show status and trigger debounced recheck`() = runTest {        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+    fun `onSystemNetworkChanged should show status and trigger debounced recheck`() = runTest {        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader, noOpCountryLookup)
         val url = "https://server.com"
 
         every { application.getString(R.string.network_changed_rechecking) } returns "Network changed"
@@ -288,7 +291,7 @@ class SpeedTestViewModelTest {
         coEvery { publicServerListLoader.load(any(), any(), any()) } returns
             PublicServerListResult(servers = servers, totalParsed = servers.size)
 
-        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader, noOpCountryLookup)
         viewModel.loadPublicServerList()
         advanceUntilIdle()
 
@@ -312,7 +315,7 @@ class SpeedTestViewModelTest {
         coEvery { engine.checkReachability(url, false, any()) } returns ReachabilityResult.Success
         coEvery { engine.checkReachability(url, true, any()) } returns ReachabilityResult.DnsResolutionFailed
 
-        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader, noOpCountryLookup)
         viewModel.onPublicServerSelected(server)
 
         // Immediate state: URL filled, server recorded, sheet closed.
@@ -335,7 +338,7 @@ class SpeedTestViewModelTest {
     @Test
     fun `onServerUrlChange clears selectedPublicServer`() = runTest {
         val server = makeServer("TestNode", id = 42, pingMs = 5L)
-        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader, noOpCountryLookup)
 
         // Select a public server first.
         viewModel.onPublicServerSelected(server)
@@ -348,7 +351,7 @@ class SpeedTestViewModelTest {
 
     @Test
     fun `onServerListSheetOpen does nothing when list is empty`() = runTest {
-        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader, noOpCountryLookup)
         // No list loaded yet.
         viewModel.onServerListSheetOpen()
         assertFalse(viewModel.state.value.isServerListSheetOpen)
@@ -361,7 +364,7 @@ class SpeedTestViewModelTest {
         coEvery { publicServerListLoader.load(any(), any(), any()) } returns
             PublicServerListResult(servers = servers, totalParsed = 1)
 
-        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader, noOpCountryLookup)
         viewModel.loadPublicServerList()
         advanceUntilIdle()
         // Sheet was auto-opened; select a server so selection is non-null.
@@ -386,7 +389,7 @@ class SpeedTestViewModelTest {
         // Override setup so disclaimer has NOT been acknowledged.
         every { sharedPrefs.getBoolean(any(), any()) } returns false
 
-        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader, noOpCountryLookup)
         viewModel.loadPublicServerList()
 
         // Dialog must be open; list must NOT have started loading.
@@ -399,7 +402,7 @@ class SpeedTestViewModelTest {
     fun `onPublicServerDisclaimerDismissed closes dialog without loading list`() = runTest {
         every { sharedPrefs.getBoolean(any(), any()) } returns false
 
-        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader, noOpCountryLookup)
         viewModel.loadPublicServerList() // triggers dialog
         assertTrue(viewModel.state.value.isPublicServerDisclaimerOpen)
 
@@ -416,7 +419,7 @@ class SpeedTestViewModelTest {
         coEvery { publicServerListLoader.load(any(), any(), any()) } returns
             PublicServerListResult(servers = servers, totalParsed = 1)
 
-        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader, noOpCountryLookup)
         viewModel.loadPublicServerList() // triggers dialog
         viewModel.onPublicServerDisclaimerAccepted()
         advanceUntilIdle()
@@ -440,7 +443,7 @@ class SpeedTestViewModelTest {
         every { sharedPrefs.getBoolean("help_shown", false) } returns false
         every { sharedPrefs.getBoolean("public_server_disclaimer_ack", false) } returns true
 
-        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader, noOpCountryLookup)
 
         assertTrue(viewModel.state.value.isHelpDialogOpen)
     }
@@ -448,7 +451,7 @@ class SpeedTestViewModelTest {
     @Test
     fun `on subsequent runs isHelpDialogOpen is false`() = runTest {
         // Default setup already returns true for all booleans (help already shown).
-        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader, noOpCountryLookup)
 
         assertFalse(viewModel.state.value.isHelpDialogOpen)
     }
@@ -458,7 +461,7 @@ class SpeedTestViewModelTest {
         every { sharedPrefs.getBoolean("help_shown", false) } returns false
         every { sharedPrefs.getBoolean("public_server_disclaimer_ack", false) } returns true
 
-        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader, noOpCountryLookup)
         assertTrue(viewModel.state.value.isHelpDialogOpen)
 
         viewModel.onHelpDialogDismissed()
@@ -470,7 +473,7 @@ class SpeedTestViewModelTest {
     @Test
     fun `onHelpIconClicked reopens dialog`() = runTest {
         // Default setup: help already shown → dialog starts closed.
-        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader)
+        val viewModel = SpeedTestViewModel(application, engine, publicServerListLoader, noOpCountryLookup)
         assertFalse(viewModel.state.value.isHelpDialogOpen)
 
         viewModel.onHelpIconClicked()

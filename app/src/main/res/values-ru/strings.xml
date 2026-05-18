@@ -13,7 +13,7 @@
     <string name="jitter">Джиттер</string>
     <string name="download">Загрузка</string>
     <string name="upload">Отдача</string>
-    <string name="ip_information">Информация об IP</string>
+    <string name="ip_information">Ваши текущие IP</string>
     <string name="ip_information_ipv4">IPv4: %1$s</string>
     <string name="ip_information_ipv6">IPv6: %1$s</string>
     <string name="bandwidth_chart_title">Пропускная способность во времени</string>

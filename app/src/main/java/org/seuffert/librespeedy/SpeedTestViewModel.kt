@@ -48,6 +48,14 @@ data class SpeedTestUiState(
     val ipInfo: IpInfo? = null,
     val preflightIpv4: String? = null,
     val preflightIpv6: String? = null,
+    /**
+     * ISO 3166-1 alpha-2 country code derived from the client's IP address visible
+     * to the test server.  IPv4 is preferred over IPv6 when both are available.
+     * `null` until a reachability check or IP-info fetch completes, and for IPs
+     * not found in the bundled DB-IP database (private ranges, etc.).
+     * Used by the IP information card to display a small country flag.
+     */
+    val ipCountryCode: String? = null,
     val selectedTestIpv6: Boolean? = null,
     val error: String? = null,
     val statusText: String = "",
@@ -99,6 +107,7 @@ class SpeedTestViewModel @Inject constructor(
     application: Application,
     private val engine: SpeedTestEngine,
     private val publicServerListLoader: PublicServerListLoader,
+    private val countryLookup: CountryLookupRepository,
 ) : AndroidViewModel(application) {
 
     private val prefs = application.getSharedPreferences("librespeedy", Context.MODE_PRIVATE)
@@ -432,6 +441,7 @@ class SpeedTestViewModel @Inject constructor(
                     ipInfo = null,
                     preflightIpv4 = null,
                     preflightIpv6 = null,
+                    ipCountryCode = null,
                     selectedTestIpv6 = null,
                 )
             }
@@ -451,6 +461,7 @@ class SpeedTestViewModel @Inject constructor(
                 ipInfo = null,
                 preflightIpv4 = null,
                 preflightIpv6 = null,
+                ipCountryCode = null,
                 selectedTestIpv6 = null,
             )
         }
@@ -527,6 +538,8 @@ class SpeedTestViewModel @Inject constructor(
                         statusText = statusText,
                         preflightIpv4 = v4Ip,
                         preflightIpv6 = v6Ip,
+                        // Prefer IPv4 for country lookup; fall back to IPv6 if no IPv4 available.
+                        ipCountryCode = countryLookup.lookupCountry(v4Ip ?: v6Ip),
                     )
                 }
 
@@ -549,6 +562,7 @@ class SpeedTestViewModel @Inject constructor(
                         ipInfo = null,
                         preflightIpv4 = null,
                         preflightIpv6 = null,
+                        ipCountryCode = null,
                         selectedTestIpv6 = null,
                     )
                 }
@@ -661,7 +675,15 @@ class SpeedTestViewModel @Inject constructor(
                 try {
                     val ipInfo = engine.fetchIpInfo(url, useIpv6, preResolved)
                     Log.d(TAG, "IP info fetched: ${ipInfo.ip}")
-                    _state.update { it.copy(ipInfo = ipInfo) }
+                    _state.update { s ->
+                        s.copy(
+                            ipInfo = ipInfo,
+                            // Only fill if not already set by preflight (preflight uses IPv4
+                            // preference; ipInfo may be IPv6 when running an IPv6 test).
+                            ipCountryCode = s.ipCountryCode
+                                ?: countryLookup.lookupCountry(ipInfo.ip),
+                        )
+                    }
                 } catch (e: Exception) {
                     Log.w(TAG, "IP fetch failed: ${e.message}")
                     _state.update { it.copy(statusText = getApplication<Application>().getString(R.string.ip_fetch_failed, e.localizedMessage)) }

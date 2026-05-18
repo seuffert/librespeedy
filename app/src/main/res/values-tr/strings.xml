@@ -13,7 +13,7 @@
     <string name="jitter">Titreşim</string>
     <string name="download">İndirme</string>
     <string name="upload">Yükleme</string>
-    <string name="ip_information">IP Bilgisi</string>
+    <string name="ip_information">Mevcut IP Adresleriniz</string>
     <string name="ip_information_ipv4">IPv4: %1$s</string>
     <string name="ip_information_ipv6">IPv6: %1$s</string>
     <string name="bandwidth_chart_title">Zaman içinde bant genişliği</string>
