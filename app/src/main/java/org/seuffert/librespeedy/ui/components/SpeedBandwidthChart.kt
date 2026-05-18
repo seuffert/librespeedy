@@ -60,7 +60,9 @@ fun SpeedBandwidthChart(
     val isPreTestEmpty = phase == TestPhase.IDLE && downloadSamples.isEmpty() && uploadSamples.isEmpty()
 
     var syncUploadToDownload by rememberSaveable { mutableStateOf(false) }
-    val effectiveUploadMax = if (syncUploadToDownload) downloadMax else uploadMax
+    val syncedMax      = if (syncUploadToDownload) maxOf(downloadMax, uploadMax) else null
+    val effectiveDlMax = syncedMax ?: downloadMax
+    val effectiveUlMax = syncedMax ?: uploadMax
 
     val uploadBaseLabel = stringResource(R.string.upload)
     val uploadAxisLabel = if (syncUploadToDownload) "$uploadBaseLabel ↔" else uploadBaseLabel
@@ -157,20 +159,20 @@ fun SpeedBandwidthChart(
                         drawPath(path = path, color = color, style = Stroke(width = strokeWidth, pathEffect = pathEffect))
                     }
 
-                    drawSeries(downloadSamples, downloadMax, downloadColor)
-                    drawSeries(uploadSamples, effectiveUploadMax, uploadColor, pathEffect = dotEffect)
+                    drawSeries(downloadSamples, effectiveDlMax, downloadColor)
+                    drawSeries(uploadSamples, effectiveUlMax, uploadColor, pathEffect = dotEffect)
                 }
 
                 Text(
-                    text = String.format(Locale.ROOT, "%.0f", downloadMax),
+                    text = String.format(Locale.ROOT, "%.0f", effectiveDlMax),
                     style = MaterialTheme.typography.labelSmall,
                     color = downloadColor,
                     modifier = Modifier.align(Alignment.TopStart),
                 )
                 Text(
-                    text = String.format(Locale.ROOT, "%.0f", effectiveUploadMax),
+                    text = String.format(Locale.ROOT, "%.0f", effectiveUlMax),
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (syncUploadToDownload) MaterialTheme.colorScheme.primary else uploadColor,
+                    color = uploadColor,
                     modifier = Modifier.align(Alignment.TopEnd),
                 )
 
