@@ -2,6 +2,7 @@ package org.seuffert.librespeedy.ui.about
 
 import android.app.LocaleManager
 import android.os.Build
+import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -70,7 +71,18 @@ fun AboutScreen(onBack: () -> Unit) {
     // read" warning that fires when a MutableState delegate is mutated inside a lambda.
     val showLanguagePickerState = remember { mutableStateOf(false) }
     val currentLocaleTag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        context.getSystemService(LocaleManager::class.java).applicationLocales[0]?.toLanguageTag() ?: ""
+        val locale = context.getSystemService(LocaleManager::class.java).applicationLocales[0]
+        Log.d("LanguagePicker", "applicationLocales[0] = $locale | " +
+                "toLanguageTag=${locale?.toLanguageTag()} | " +
+                "language=${locale?.language} | " +
+                "script=${locale?.script}")
+        when {
+            locale == null -> ""
+            locale.script == "Hans" -> "zh-Hans"
+            else -> locale.language
+        }.also { tag ->
+            Log.d("LanguagePicker", "resolved currentLocaleTag = \"$tag\"")
+        }
     } else ""
     // Resolve all labels unconditionally so stringResource is not called conditionally.
     val labelSystemDefault = stringResource(R.string.language_system_default)

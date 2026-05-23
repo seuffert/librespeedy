@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.LocaleManager
 import android.os.Build
 import android.os.LocaleList
+import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -79,12 +80,16 @@ fun LanguagePickerDialog(
                                 onClick = {
                                     val localeManager =
                                         context.getSystemService(LocaleManager::class.java)
-                                    localeManager.applicationLocales =
-                                        if (option.tag.isEmpty()) {
-                                            LocaleList.getEmptyLocaleList()
-                                        } else {
-                                            LocaleList.forLanguageTags(option.tag)
-                                        }
+                                    val newLocaleList = if (option.tag.isEmpty()) {
+                                        LocaleList.getEmptyLocaleList()
+                                    } else {
+                                        LocaleList.forLanguageTags(option.tag)
+                                    }
+                                    Log.d("LanguagePicker", "setting locale: tag=\"${option.tag}\" " +
+                                            "-> localeList=\"$newLocaleList\" | " +
+                                            "previous applicationLocales=\"${localeManager.applicationLocales}\"")
+                                    localeManager.applicationLocales = newLocaleList
+                                    Log.d("LanguagePicker", "applicationLocales after set: \"${localeManager.applicationLocales}\" | calling recreate()")
                                     // Trigger recreation explicitly so there is no window where
                                     // the About screen is visible with the old locale.
                                     // onDismiss() is intentionally NOT called here: the dialog
