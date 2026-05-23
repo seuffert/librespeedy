@@ -28,7 +28,7 @@ material = "1.14.0"
 uiText = "1.11.2"
 splashscreen = "1.2.0"
 mockk = "1.14.9"
-json = "20251224"
+json = "20260522"
 maxmindDb = "4.1.0"
 
 [libraries]
