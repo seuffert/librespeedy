@@ -1,5 +1,6 @@
 [versions]
 agp = "9.2.1"
+spotless = "8.5.1"
 kotlin = "2.3.21"
 coreKtx = "1.18.0"
 junit = "4.13.2"
@@ -9,7 +10,7 @@ lifecycleRuntimeKtx = "2.10.0"
 lifecycleViewmodelCompose = "2.10.0"
 lifecycleRuntimeCompose = "2.10.0"
 activityCompose = "1.13.0"
-composeBom = "2026.05.00"
+composeBom = "2026.05.01"
 googleDaggerHiltAndroid = "2.59.2"
 googleDevtoolsKsp = "2.3.6"
 hiltAndroid = "2.59.2"
@@ -23,7 +24,7 @@ kotlinxCoroutinesAndroid = "1.11.0"
 kotlinxCoroutinesCore = "1.11.0"
 okhttp = "5.3.2"
 material = "1.14.0"
-uiText = "1.11.1"
+uiText = "1.11.2"
 splashscreen = "1.2.0"
 mockk = "1.14.9"
 json = "20251224"
@@ -70,3 +71,4 @@ android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 google-dagger-hilt-android = { id = "com.google.dagger.hilt.android", version.ref = "googleDaggerHiltAndroid" }
 google-devtools-ksp = { id = "com.google.devtools.ksp", version.ref = "googleDevtoolsKsp" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }

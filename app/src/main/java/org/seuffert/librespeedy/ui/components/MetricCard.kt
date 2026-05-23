@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,7 +29,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.material3.Icon
 
 @Composable
 fun MetricCard(
@@ -39,38 +39,42 @@ fun MetricCard(
     highlight: Boolean = false,
     progress: Float = 0f,
 ) {
-    val animatedProgress by animateFloatAsState(
-        targetValue = progress,
-        animationSpec = tween(durationMillis = 300),
-        label = "borderProgress",
-    )
+    val animatedProgress by
+        animateFloatAsState(
+            targetValue = progress,
+            animationSpec = tween(durationMillis = 300),
+            label = "borderProgress",
+        )
     val progressColor = MaterialTheme.colorScheme.primary
     val trackColor = MaterialTheme.colorScheme.outlineVariant
 
     Box(modifier = modifier) {
         Card(
-            colors = CardDefaults.cardColors(
-                containerColor = if (highlight)
-                    MaterialTheme.colorScheme.primaryContainer
-                else
-                    MaterialTheme.colorScheme.surfaceVariant,
-            ),
+            colors =
+                CardDefaults.cardColors(
+                    containerColor =
+                        if (highlight) MaterialTheme.colorScheme.primaryContainer
+                        else MaterialTheme.colorScheme.surfaceVariant
+                )
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(
-                    icon, contentDescription = label,
-                    tint = if (highlight) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    icon,
+                    contentDescription = label,
+                    tint =
+                        if (highlight) MaterialTheme.colorScheme.onPrimaryContainer
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
                     label,
                     style = MaterialTheme.typography.labelMedium,
-                    color = if (highlight) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color =
+                        if (highlight) MaterialTheme.colorScheme.onPrimaryContainer
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -78,7 +82,9 @@ fun MetricCard(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
-                    color = if (highlight) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                    color =
+                        if (highlight) MaterialTheme.colorScheme.onPrimaryContainer
+                        else MaterialTheme.colorScheme.onSurface,
                 )
             }
         }
@@ -89,15 +95,14 @@ fun MetricCard(
                 val strokeWidth = 3.dp.toPx()
                 val inset = strokeWidth / 2f
 
-                val path = createRoundedRectPath(
-                    size = Size(size.width - strokeWidth, size.height - strokeWidth),
-                    cornerRadius = cornerPx,
-                    offset = Offset(inset, inset),
-                )
+                val path =
+                    createRoundedRectPath(
+                        size = Size(size.width - strokeWidth, size.height - strokeWidth),
+                        cornerRadius = cornerPx,
+                        offset = Offset(inset, inset),
+                    )
 
-                val totalLength = android.graphics.PathMeasure(
-                    path.asAndroidPath(), false
-                ).length
+                val totalLength = android.graphics.PathMeasure(path.asAndroidPath(), false).length
 
                 drawPath(
                     path = path,
@@ -108,57 +113,74 @@ fun MetricCard(
                 drawPath(
                     path = path,
                     color = progressColor,
-                    style = Stroke(
-                        width = strokeWidth,
-                        cap = StrokeCap.Round,
-                        pathEffect = PathEffect.dashPathEffect(
-                            floatArrayOf(totalLength * animatedProgress, totalLength),
-                            0f,
+                    style =
+                        Stroke(
+                            width = strokeWidth,
+                            cap = StrokeCap.Round,
+                            pathEffect =
+                                PathEffect.dashPathEffect(
+                                    floatArrayOf(totalLength * animatedProgress, totalLength),
+                                    0f,
+                                ),
                         ),
-                    ),
                 )
             }
         }
     }
 }
 
-private fun createRoundedRectPath(
-    size: Size,
-    cornerRadius: Float,
-    offset: Offset,
-): Path {
+private fun createRoundedRectPath(size: Size, cornerRadius: Float, offset: Offset): Path {
     val r = cornerRadius.coerceAtMost(minOf(size.width, size.height) / 2f)
     return Path().apply {
         moveTo(offset.x + r, offset.y)
         lineTo(offset.x + size.width - r, offset.y)
         arcTo(
             androidx.compose.ui.geometry.Rect(
-                offset.x + size.width - 2 * r, offset.y,
-                offset.x + size.width, offset.y + 2 * r,
-            ), -90f, 90f, false
+                offset.x + size.width - 2 * r,
+                offset.y,
+                offset.x + size.width,
+                offset.y + 2 * r,
+            ),
+            -90f,
+            90f,
+            false,
         )
         lineTo(offset.x + size.width, offset.y + size.height - r)
         arcTo(
             androidx.compose.ui.geometry.Rect(
-                offset.x + size.width - 2 * r, offset.y + size.height - 2 * r,
-                offset.x + size.width, offset.y + size.height,
-            ), 0f, 90f, false
+                offset.x + size.width - 2 * r,
+                offset.y + size.height - 2 * r,
+                offset.x + size.width,
+                offset.y + size.height,
+            ),
+            0f,
+            90f,
+            false,
         )
         lineTo(offset.x + r, offset.y + size.height)
         arcTo(
             androidx.compose.ui.geometry.Rect(
-                offset.x, offset.y + size.height - 2 * r,
-                offset.x + 2 * r, offset.y + size.height,
-            ), 90f, 90f, false
+                offset.x,
+                offset.y + size.height - 2 * r,
+                offset.x + 2 * r,
+                offset.y + size.height,
+            ),
+            90f,
+            90f,
+            false,
         )
         lineTo(offset.x, offset.y + r)
         arcTo(
             androidx.compose.ui.geometry.Rect(
-                offset.x, offset.y,
-                offset.x + 2 * r, offset.y + 2 * r,
-            ), 180f, 90f, false
+                offset.x,
+                offset.y,
+                offset.x + 2 * r,
+                offset.y + 2 * r,
+            ),
+            180f,
+            90f,
+            false,
         )
         close()
     }
 }
-

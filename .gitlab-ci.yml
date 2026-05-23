@@ -47,9 +47,10 @@ verify_and_build:
   stage: build
   interruptible: true # Auto-cancel if a new commit is pushed
   script:
-    # Run all tasks in a single command. 
+    # Run all tasks in a single command.
     # Gradle's task graph ensures 'compile' is only run once and reused for all.
-    - ./gradlew lintDebug testDebugUnitTest
+    # spotlessCheck runs first — formatting violations fail fast before any compilation.
+    - ./gradlew spotlessCheck lintDebug testDebugUnitTest
     # Only build APKs on main or tags to save CI minutes on feature branches
     - |
       is_release_tag=false

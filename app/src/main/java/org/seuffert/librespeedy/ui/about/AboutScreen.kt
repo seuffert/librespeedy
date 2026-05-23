@@ -57,9 +57,8 @@ import org.seuffert.librespeedy.ui.theme.LibreSpeedyTheme
 fun AboutScreen(onBack: () -> Unit) {
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
-    val packageInfo = remember(context) {
-        context.packageManager.getPackageInfo(context.packageName, 0)
-    }
+    val packageInfo =
+        remember(context) { context.packageManager.getPackageInfo(context.packageName, 0) }
     val versionName = packageInfo.versionName ?: "?"
     val versionCode = packageInfo.longVersionCode
     val buildType = stringResource(R.string.build_type_name)
@@ -70,20 +69,22 @@ fun AboutScreen(onBack: () -> Unit) {
     // val + .value instead of var + by avoids the IDE false-positive "Assigned value is never
     // read" warning that fires when a MutableState delegate is mutated inside a lambda.
     val showLanguagePickerState = remember { mutableStateOf(false) }
-    val currentLocaleTag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        val locale = context.getSystemService(LocaleManager::class.java).applicationLocales[0]
-        Log.d("LanguagePicker", "applicationLocales[0] = $locale | " +
-                "toLanguageTag=${locale?.toLanguageTag()} | " +
-                "language=${locale?.language} | " +
-                "script=${locale?.script}")
-        when {
-            locale == null -> ""
-            locale.script == "Hans" -> "zh-Hans"
-            else -> locale.language
-        }.also { tag ->
-            Log.d("LanguagePicker", "resolved currentLocaleTag = \"$tag\"")
-        }
-    } else ""
+    val currentLocaleTag =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val locale = context.getSystemService(LocaleManager::class.java).applicationLocales[0]
+            Log.d(
+                "LanguagePicker",
+                "applicationLocales[0] = $locale | " +
+                    "toLanguageTag=${locale?.toLanguageTag()} | " +
+                    "language=${locale?.language} | " +
+                    "script=${locale?.script}",
+            )
+            when {
+                locale == null -> ""
+                locale.script == "Hans" -> "zh-Hans"
+                else -> locale.language
+            }.also { tag -> Log.d("LanguagePicker", "resolved currentLocaleTag = \"$tag\"") }
+        } else ""
     // Resolve all labels unconditionally so stringResource is not called conditionally.
     val labelSystemDefault = stringResource(R.string.language_system_default)
     val labelEnglish = stringResource(R.string.language_english)
@@ -96,19 +97,20 @@ fun AboutScreen(onBack: () -> Unit) {
     val labelChinese = stringResource(R.string.language_chinese)
     val labelJapanese = stringResource(R.string.language_japanese)
     val labelTurkish = stringResource(R.string.language_turkish)
-    val currentLanguageLabel = when (currentLocaleTag) {
-        "en" -> labelEnglish
-        "de" -> labelGerman
-        "es" -> labelSpanish
-        "fr" -> labelFrench
-        "pt" -> labelPortuguese
-        "it" -> labelItalian
-        "ru" -> labelRussian
-        "zh-Hans" -> labelChinese
-        "ja" -> labelJapanese
-        "tr" -> labelTurkish
-        else -> labelSystemDefault
-    }
+    val currentLanguageLabel =
+        when (currentLocaleTag) {
+            "en" -> labelEnglish
+            "de" -> labelGerman
+            "es" -> labelSpanish
+            "fr" -> labelFrench
+            "pt" -> labelPortuguese
+            "it" -> labelItalian
+            "ru" -> labelRussian
+            "zh-Hans" -> labelChinese
+            "ja" -> labelJapanese
+            "tr" -> labelTurkish
+            else -> labelSystemDefault
+        }
 
     BackHandler(onBack = onBack)
 
@@ -125,15 +127,15 @@ fun AboutScreen(onBack: () -> Unit) {
                     }
                 },
             )
-        },
+        }
     ) { padding ->
         val sectionSpacing = 20.dp
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 24.dp)
-                .verticalScroll(rememberScrollState()),
+            modifier =
+                Modifier.fillMaxSize()
+                    .padding(padding)
+                    .padding(horizontal = 24.dp)
+                    .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.Start,
         ) {
             Spacer(Modifier.height(16.dp))
@@ -141,9 +143,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 Image(
                     painter = painterResource(id = R.drawable.ic_launcher_foreground),
                     contentDescription = null,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape),
+                    modifier = Modifier.size(48.dp).clip(CircleShape),
                 )
                 Spacer(Modifier.width(12.dp))
                 Text(
@@ -198,17 +198,25 @@ fun AboutScreen(onBack: () -> Unit) {
                 AboutLinkRow(
                     label = stringResource(R.string.about_releases),
                     leadingIconRes = R.drawable.ic_gitlab_logo,
-                    onClick = { uriHandler.openUri("https://gitlab.com/olidroid/librespeedy/-/releases") },
+                    onClick = {
+                        uriHandler.openUri("https://gitlab.com/olidroid/librespeedy/-/releases")
+                    },
                 )
                 AboutLinkRow(
                     label = stringResource(R.string.about_report_issue),
                     leadingIconRes = R.drawable.ic_gitlab_logo,
-                    onClick = { uriHandler.openUri("https://gitlab.com/olidroid/librespeedy/-/issues") },
+                    onClick = {
+                        uriHandler.openUri("https://gitlab.com/olidroid/librespeedy/-/issues")
+                    },
                 )
                 AboutLinkRow(
                     label = stringResource(R.string.about_google_play),
                     leadingIconRes = R.drawable.play_logo,
-                    onClick = { uriHandler.openUri("https://play.google.com/store/apps/details?id=org.seuffert.librespeedy") },
+                    onClick = {
+                        uriHandler.openUri(
+                            "https://play.google.com/store/apps/details?id=org.seuffert.librespeedy"
+                        )
+                    },
                 )
             }
 
@@ -243,7 +251,8 @@ fun AboutScreen(onBack: () -> Unit) {
                 Spacer(Modifier.height(12.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors =
+                        CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 ) {
                     Column(
@@ -253,9 +262,7 @@ fun AboutScreen(onBack: () -> Unit) {
                         Image(
                             painter = painterResource(id = R.drawable.librespeed_logo),
                             contentDescription = stringResource(R.string.about_librespeed_logo),
-                            modifier = Modifier
-                                .height(48.dp)
-                                .fillMaxWidth(),
+                            modifier = Modifier.height(48.dp).fillMaxWidth(),
                             contentScale = ContentScale.Fit,
                         )
                     }
@@ -267,7 +274,9 @@ fun AboutScreen(onBack: () -> Unit) {
                 AboutLinkRow(
                     label = stringResource(R.string.about_gitlab_oss_program),
                     leadingIconRes = R.drawable.ic_gitlab_logo,
-                    onClick = { uriHandler.openUri("https://about.gitlab.com/solutions/open-source/") },
+                    onClick = {
+                        uriHandler.openUri("https://about.gitlab.com/solutions/open-source/")
+                    },
                 )
                 AboutLinkRow(
                     label = stringResource(R.string.about_dbip_link),
@@ -299,16 +308,11 @@ fun AboutScreen(onBack: () -> Unit) {
 @Preview(showBackground = true)
 @Composable
 fun AboutScreenPreview() {
-    LibreSpeedyTheme {
-        AboutScreen(onBack = {})
-    }
+    LibreSpeedyTheme { AboutScreen(onBack = {}) }
 }
 
 @Composable
-private fun AboutSection(
-    title: String,
-    content: @Composable ColumnScope.() -> Unit,
-) {
+private fun AboutSection(title: String, content: @Composable ColumnScope.() -> Unit) {
     Text(title, style = MaterialTheme.typography.titleSmall)
     Spacer(Modifier.height(8.dp))
     Column(content = content)
@@ -325,22 +329,13 @@ private fun AboutInfoRow(value: String) {
 }
 
 @Composable
-private fun AboutLinkRow(
-    label: String,
-    onClick: () -> Unit,
-    leadingIconRes: Int? = null,
-) {
+private fun AboutLinkRow(label: String, onClick: () -> Unit, leadingIconRes: Int? = null) {
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp)
-            .clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable(onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -375,16 +370,11 @@ private fun AboutActionRow(
     subtitle: String? = null,
 ) {
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp)
-            .clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable(onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -394,10 +384,7 @@ private fun AboutActionRow(
             )
             Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                Text(text = label, style = MaterialTheme.typography.bodyMedium)
                 if (subtitle != null) {
                     Text(
                         text = subtitle,

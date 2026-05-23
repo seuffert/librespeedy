@@ -43,26 +43,24 @@ import org.seuffert.librespeedy.ui.theme.LibreSpeedyTheme
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Bottom sheet that presents the loaded public LibreSpeed server list sorted by
- * latency and allows the user to pick one.
+ * Bottom sheet that presents the loaded public LibreSpeed server list sorted by latency and allows
+ * the user to pick one.
  *
- * Visibility is controlled by the caller via [isVisible]; call [onDismiss] to
- * close programmatically (e.g. swipe-to-dismiss, back gesture).
+ * Visibility is controlled by the caller via [isVisible]; call [onDismiss] to close
+ * programmatically (e.g. swipe-to-dismiss, back gesture).
  *
  * Each row shows:
- * - A flag emoji derived from [ResolvedServerBackend.countryCode] via
- *   [countryFlagEmoji], or "🌐" as a placeholder if the country code is not yet
- *   known.  [ResolvedServerBackend.countryCode] is populated from the bundled
- *   DB-IP database during the public server list load.
+ * - A flag emoji derived from [ResolvedServerBackend.countryCode] via [countryFlagEmoji], or "🌐"
+ *   as a placeholder if the country code is not yet known. [ResolvedServerBackend.countryCode] is
+ *   populated from the bundled DB-IP database during the public server list load.
  * - Server name, hostname, and optional sponsor name.
  * - A colour-coded ping badge (green ≤ 50 ms / secondary ≤ 150 ms / error > 150 ms).
  * - A checkmark on the currently selected server.
  *
- * @param servers The latency-sorted list to display.  Must not be empty when shown.
+ * @param servers The latency-sorted list to display. Must not be empty when shown.
  * @param selectedServer The currently active server, used to highlight its row.
  * @param isVisible When `false` the composable emits nothing.
- * @param onServerSelected Called with the chosen [ResolvedServerBackend] when the
- *   user taps a row.
+ * @param onServerSelected Called with the chosen [ResolvedServerBackend] when the user taps a row.
  * @param onDismiss Called when the sheet is dismissed without a selection.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -78,10 +76,7 @@ fun ServerSelectionSheet(
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-    ) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         ServerSelectionSheetContent(
             servers = servers,
             selectedServer = selectedServer,
@@ -102,11 +97,7 @@ private fun ServerSelectionSheetContent(
 ) {
     Column {
         // ── Header ───────────────────────────────────────────────────────────
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp),
-        ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
             Text(
                 text = stringResource(R.string.server_list_title),
                 style = MaterialTheme.typography.titleLarge,
@@ -155,8 +146,8 @@ private fun ServerSelectionSheetContent(
  *             Sponsor Name  (optional)
  * ```
  *
- * The flag column is deliberately kept at a fixed width so all text columns
- * align regardless of flag width differences between emoji/placeholder.
+ * The flag column is deliberately kept at a fixed width so all text columns align regardless of
+ * flag width differences between emoji/placeholder.
  */
 @Composable
 private fun ServerListItem(
@@ -165,24 +156,18 @@ private fun ServerListItem(
     onClick: () -> Unit,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // ── Flag / country placeholder ────────────────────────────────────────
         // countryFlagEmoji() returns the real flag emoji when countryCode is non-null
         // (populated from the bundled DB-IP database), or falls back to "🌐".
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.size(32.dp),
-        ) {
-            Text(
-                text = countryFlagEmoji(server.countryCode),
-                fontSize = 22.sp,
-            )
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(32.dp)) {
+            Text(text = countryFlagEmoji(server.countryCode), fontSize = 22.sp)
         }
 
         // ── Name / host / sponsor ─────────────────────────────────────────────
@@ -235,28 +220,28 @@ private fun ServerListItem(
 /**
  * Small rounded chip showing the round-trip time [pingMs].
  *
- * Colour semantics (derived from the Material 3 colour scheme so they adapt to
- * light/dark mode automatically):
+ * Colour semantics (derived from the Material 3 colour scheme so they adapt to light/dark mode
+ * automatically):
  * - **≤ 50 ms** → `primaryContainer` / `onPrimaryContainer` — clearly low latency.
  * - **51–150 ms** → `secondaryContainer` / `onSecondaryContainer` — acceptable.
  * - **> 150 ms** → `errorContainer` / `onErrorContainer` — notably high latency.
  */
 @Composable
 private fun PingBadge(pingMs: Long) {
-    val (background, foreground) = when {
-        pingMs <= 50L -> MaterialTheme.colorScheme.primaryContainer to
-            MaterialTheme.colorScheme.onPrimaryContainer
-        pingMs <= 150L -> MaterialTheme.colorScheme.secondaryContainer to
-            MaterialTheme.colorScheme.onSecondaryContainer
-        else -> MaterialTheme.colorScheme.errorContainer to
-            MaterialTheme.colorScheme.onErrorContainer
-    }
+    val (background, foreground) =
+        when {
+            pingMs <= 50L ->
+                MaterialTheme.colorScheme.primaryContainer to
+                    MaterialTheme.colorScheme.onPrimaryContainer
+            pingMs <= 150L ->
+                MaterialTheme.colorScheme.secondaryContainer to
+                    MaterialTheme.colorScheme.onSecondaryContainer
+            else ->
+                MaterialTheme.colorScheme.errorContainer to
+                    MaterialTheme.colorScheme.onErrorContainer
+        }
 
-    Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = background,
-        contentColor = foreground,
-    ) {
+    Surface(shape = RoundedCornerShape(8.dp), color = background, contentColor = foreground) {
         Text(
             text = stringResource(R.string.server_list_item_ping_ms, pingMs),
             style = MaterialTheme.typography.labelSmall,
@@ -271,20 +256,19 @@ private fun PingBadge(pingMs: Long) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Converts an ISO 3166-1 alpha-2 [countryCode] (e.g. "DE", "US") to the
- * corresponding regional indicator symbol emoji pair (🇩🇪, 🇺🇸, …).
+ * Converts an ISO 3166-1 alpha-2 [countryCode] (e.g. "DE", "US") to the corresponding regional
+ * indicator symbol emoji pair (🇩🇪, 🇺🇸, …).
  *
- * Returns "🌐" when [countryCode] is `null`, blank, or not exactly two ASCII
- * letters — this serves as the fallback for custom servers or IPs not found in
- * the DB-IP database.
+ * Returns "🌐" when [countryCode] is `null`, blank, or not exactly two ASCII letters — this serves
+ * as the fallback for custom servers or IPs not found in the DB-IP database.
  *
- * Regional indicator symbols are consecutive Unicode code points starting at
- * U+1F1E6 (🇦).  A two-letter country code maps directly by adding the offset
- * `0x1F1E6 - 'A'.code` to each letter's code point.
+ * Regional indicator symbols are consecutive Unicode code points starting at U+1F1E6 (🇦). A
+ * two-letter country code maps directly by adding the offset `0x1F1E6 - 'A'.code` to each letter's
+ * code point.
  *
- * [ResolvedServerBackend.countryCode] is populated from the bundled DB-IP Country
- * Lite database during public server list loading; when non-null this function
- * automatically produces the real flag without any further UI changes.
+ * [ResolvedServerBackend.countryCode] is populated from the bundled DB-IP Country Lite database
+ * during public server list loading; when non-null this function automatically produces the real
+ * flag without any further UI changes.
  */
 fun countryFlagEmoji(countryCode: String?): String {
     if (countryCode.isNullOrBlank() || countryCode.length != 2) return "🌐"
@@ -302,34 +286,39 @@ fun countryFlagEmoji(countryCode: String?): String {
 @Composable
 private fun ServerSelectionSheetPreview() {
     LibreSpeedyTheme {
-        val servers = listOf(
-            ServerBackendResolver.resolve(
-                name = "Amsterdam, Netherlands (Clouvider)",
-                rawBaseUrl = "https://ams.speedtest.clouvider.net/backend",
-                id = 51,
-                sponsorName = "Clouvider",
-                sponsorURL = "https://www.clouvider.co.uk/",
-            ).copy(pingMs = 12L, resolvedIp = "93.184.216.34", countryCode = "NL"),
-            ServerBackendResolver.resolve(
-                name = "Frankfurt, Germany (23M)",
-                rawBaseUrl = "https://speed.fra23m.de/backend",
-                id = 77,
-                sponsorName = "23M GmbH",
-                sponsorURL = null,
-            ).copy(pingMs = 28L, resolvedIp = "185.216.32.1"),
-            ServerBackendResolver.resolve(
-                name = "New York, USA (Sharktech)",
-                rawBaseUrl = "https://nyspeed.sharktech.net/backend",
-                id = 94,
-                sponsorName = "Sharktech",
-            ).copy(pingMs = 95L),
-            ServerBackendResolver.resolve(
-                name = "Sydney, Australia",
-                rawBaseUrl = "https://speedtest.syd.example.com/backend",
-                id = 120,
-                sponsorName = null,
-            ).copy(pingMs = 210L),
-        )
+        val servers =
+            listOf(
+                ServerBackendResolver.resolve(
+                        name = "Amsterdam, Netherlands (Clouvider)",
+                        rawBaseUrl = "https://ams.speedtest.clouvider.net/backend",
+                        id = 51,
+                        sponsorName = "Clouvider",
+                        sponsorURL = "https://www.clouvider.co.uk/",
+                    )
+                    .copy(pingMs = 12L, resolvedIp = "93.184.216.34", countryCode = "NL"),
+                ServerBackendResolver.resolve(
+                        name = "Frankfurt, Germany (23M)",
+                        rawBaseUrl = "https://speed.fra23m.de/backend",
+                        id = 77,
+                        sponsorName = "23M GmbH",
+                        sponsorURL = null,
+                    )
+                    .copy(pingMs = 28L, resolvedIp = "185.216.32.1"),
+                ServerBackendResolver.resolve(
+                        name = "New York, USA (Sharktech)",
+                        rawBaseUrl = "https://nyspeed.sharktech.net/backend",
+                        id = 94,
+                        sponsorName = "Sharktech",
+                    )
+                    .copy(pingMs = 95L),
+                ServerBackendResolver.resolve(
+                        name = "Sydney, Australia",
+                        rawBaseUrl = "https://speedtest.syd.example.com/backend",
+                        id = 120,
+                        sponsorName = null,
+                    )
+                    .copy(pingMs = 210L),
+            )
         ServerSelectionSheetContent(
             servers = servers,
             selectedServer = servers[1],
@@ -337,4 +326,3 @@ private fun ServerSelectionSheetPreview() {
         )
     }
 }
-

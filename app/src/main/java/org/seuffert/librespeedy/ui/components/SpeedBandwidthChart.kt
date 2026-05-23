@@ -2,15 +2,15 @@ package org.seuffert.librespeedy.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -27,15 +27,15 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
-import androidx.core.graphics.withSave
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.withSave
+import java.util.Locale
 import org.seuffert.librespeedy.BandwidthSample
 import org.seuffert.librespeedy.R
 import org.seuffert.librespeedy.TestPhase
-import java.util.Locale
 
 @Composable
 fun SpeedBandwidthChart(
@@ -57,10 +57,11 @@ fun SpeedBandwidthChart(
 
     val downloadMax = scaleCeilingMbps(downloadSamples.maxOfOrNull { it.mbps } ?: 0.0)
     val uploadMax = scaleCeilingMbps(uploadSamples.maxOfOrNull { it.mbps } ?: 0.0)
-    val isPreTestEmpty = phase == TestPhase.IDLE && downloadSamples.isEmpty() && uploadSamples.isEmpty()
+    val isPreTestEmpty =
+        phase == TestPhase.IDLE && downloadSamples.isEmpty() && uploadSamples.isEmpty()
 
     var syncUploadToDownload by rememberSaveable { mutableStateOf(false) }
-    val syncedMax      = if (syncUploadToDownload) maxOf(downloadMax, uploadMax) else null
+    val syncedMax = if (syncUploadToDownload) maxOf(downloadMax, uploadMax) else null
     val effectiveDlMax = syncedMax ?: downloadMax
     val effectiveUlMax = syncedMax ?: uploadMax
 
@@ -68,15 +69,12 @@ fun SpeedBandwidthChart(
     val uploadAxisLabel = if (syncUploadToDownload) "$uploadBaseLabel ↔" else uploadBaseLabel
 
     Card(
-        modifier = modifier.fillMaxWidth().clickable { syncUploadToDownload = !syncUploadToDownload },
+        modifier =
+            modifier.fillMaxWidth().clickable { syncUploadToDownload = !syncUploadToDownload },
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(104.dp),
-            ) {
+            Box(modifier = Modifier.fillMaxWidth().height(104.dp)) {
                 Canvas(modifier = Modifier.fillMaxWidth().height(104.dp)) {
                     val leftPaddingPx = leftPadding.toPx()
                     val rightPaddingPx = rightPadding.toPx()
@@ -92,11 +90,31 @@ fun SpeedBandwidthChart(
                     val middleY = topY + plotHeight / 2f
 
                     // Y axes and baseline
-                    drawLine(axisColor, start = androidx.compose.ui.geometry.Offset(leftX, topY), end = androidx.compose.ui.geometry.Offset(leftX, bottomY), strokeWidth = 1.dp.toPx())
-                    drawLine(axisColor, start = androidx.compose.ui.geometry.Offset(rightX, topY), end = androidx.compose.ui.geometry.Offset(rightX, bottomY), strokeWidth = 1.dp.toPx())
-                    drawLine(axisColor, start = androidx.compose.ui.geometry.Offset(leftX, bottomY), end = androidx.compose.ui.geometry.Offset(rightX, bottomY), strokeWidth = 1.dp.toPx())
+                    drawLine(
+                        axisColor,
+                        start = androidx.compose.ui.geometry.Offset(leftX, topY),
+                        end = androidx.compose.ui.geometry.Offset(leftX, bottomY),
+                        strokeWidth = 1.dp.toPx(),
+                    )
+                    drawLine(
+                        axisColor,
+                        start = androidx.compose.ui.geometry.Offset(rightX, topY),
+                        end = androidx.compose.ui.geometry.Offset(rightX, bottomY),
+                        strokeWidth = 1.dp.toPx(),
+                    )
+                    drawLine(
+                        axisColor,
+                        start = androidx.compose.ui.geometry.Offset(leftX, bottomY),
+                        end = androidx.compose.ui.geometry.Offset(rightX, bottomY),
+                        strokeWidth = 1.dp.toPx(),
+                    )
                     // Mid-height grid line
-                    drawLine(axisColor.copy(alpha = 0.45f), start = androidx.compose.ui.geometry.Offset(leftX, middleY), end = androidx.compose.ui.geometry.Offset(rightX, middleY), strokeWidth = 1.dp.toPx())
+                    drawLine(
+                        axisColor.copy(alpha = 0.45f),
+                        start = androidx.compose.ui.geometry.Offset(leftX, middleY),
+                        end = androidx.compose.ui.geometry.Offset(rightX, middleY),
+                        strokeWidth = 1.dp.toPx(),
+                    )
 
                     // X-axis tick marks at 0%, 25%, 50%, 75%, 100%
                     val tickHeight = 4.dp.toPx()
@@ -111,12 +129,13 @@ fun SpeedBandwidthChart(
                     }
 
                     // "Mbps" label rotated 90° CCW, centered vertically in the left margin
-                    val paint = android.graphics.Paint().apply {
-                        color = labelColor.toArgb()
-                        textSize = labelSizePx
-                        textAlign = android.graphics.Paint.Align.CENTER
-                        isAntiAlias = true
-                    }
+                    val paint =
+                        android.graphics.Paint().apply {
+                            color = labelColor.toArgb()
+                            textSize = labelSizePx
+                            textAlign = android.graphics.Paint.Align.CENTER
+                            isAntiAlias = true
+                        }
                     val labelCenterX = leftPaddingPx / 2f
                     val labelCenterY = (topY + bottomY) / 2f
                     drawContext.canvas.nativeCanvas.apply {
@@ -139,8 +158,8 @@ fun SpeedBandwidthChart(
                     }
 
                     val strokeWidth = 2.dp.toPx()
-                    val dotEffect = PathEffect.dashPathEffect(floatArrayOf(1.dp.toPx(), 4.dp.toPx()), 0f)
-
+                    val dotEffect =
+                        PathEffect.dashPathEffect(floatArrayOf(1.dp.toPx(), 4.dp.toPx()), 0f)
 
                     fun drawSeries(
                         samples: List<BandwidthSample>,
@@ -156,7 +175,11 @@ fun SpeedBandwidthChart(
                             val y = bottomY - normalized * plotHeight
                             if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
                         }
-                        drawPath(path = path, color = color, style = Stroke(width = strokeWidth, pathEffect = pathEffect))
+                        drawPath(
+                            path = path,
+                            color = color,
+                            style = Stroke(width = strokeWidth, pathEffect = pathEffect),
+                        )
                     }
 
                     drawSeries(downloadSamples, effectiveDlMax, downloadColor)
@@ -178,15 +201,13 @@ fun SpeedBandwidthChart(
 
                 if (isPreTestEmpty) {
                     Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(top = topPadding, bottom = bottomPadding)
-                            .padding(horizontal = 20.dp),
+                        modifier =
+                            Modifier.fillMaxSize()
+                                .padding(top = topPadding, bottom = bottomPadding)
+                                .padding(horizontal = 20.dp)
                     ) {
                         Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth(),
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
@@ -196,9 +217,7 @@ fun SpeedBandwidthChart(
                             )
                         }
                         Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth(),
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
                             contentAlignment = Alignment.Center,
                         ) {
                             Row(
@@ -236,17 +255,16 @@ private fun EmptyStateLegendItem(
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Canvas(
-            modifier = Modifier
-                .width(36.dp)
-                .height(8.dp),
-        ) {
+        Canvas(modifier = Modifier.width(36.dp).height(8.dp)) {
             drawLine(
                 color = color,
                 start = androidx.compose.ui.geometry.Offset(0f, size.height / 2f),
                 end = androidx.compose.ui.geometry.Offset(size.width, size.height / 2f),
                 strokeWidth = 2.dp.toPx(),
-                pathEffect = if (dotted) PathEffect.dashPathEffect(floatArrayOf(1.dp.toPx(), 4.dp.toPx()), 0f) else null,
+                pathEffect =
+                    if (dotted)
+                        PathEffect.dashPathEffect(floatArrayOf(1.dp.toPx(), 4.dp.toPx()), 0f)
+                    else null,
             )
         }
     }
@@ -254,12 +272,12 @@ private fun EmptyStateLegendItem(
 
 private fun scaleCeilingMbps(value: Double): Double {
     val raw = maxOf(10.0, value)
-    val step = when {
-        raw > 500.0 -> 50.0
-        raw > 200.0 -> 25.0
-        raw > 100.0 -> 20.0
-        else -> 10.0
-    }
+    val step =
+        when {
+            raw > 500.0 -> 50.0
+            raw > 200.0 -> 25.0
+            raw > 100.0 -> 20.0
+            else -> 10.0
+        }
     return kotlin.math.ceil(raw / step) * step
 }
-

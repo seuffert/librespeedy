@@ -23,6 +23,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudUpload
@@ -32,7 +33,6 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.NetworkPing
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -90,10 +90,7 @@ import org.seuffert.librespeedy.ui.theme.LibreSpeedyTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SpeedTestScreen(
-    viewModel: SpeedTestViewModel = viewModel(),
-    onOpenAbout: () -> Unit = {},
-) {
+fun SpeedTestScreen(viewModel: SpeedTestViewModel = viewModel(), onOpenAbout: () -> Unit = {}) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     SpeedTestScreenContent(
@@ -170,10 +167,7 @@ private fun SpeedTestScreenContent(
                 actions = {
                     // size(40.dp) collapses the touch target to match the visual state layer,
                     // bringing ? and ℹ into a visually tight pair at the top-right corner.
-                    IconButton(
-                        onClick = onHelpIconClicked,
-                        modifier = Modifier.size(40.dp),
-                    ) {
+                    IconButton(onClick = onHelpIconClicked, modifier = Modifier.size(40.dp)) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
                             contentDescription = stringResource(R.string.help_dialog_title),
@@ -190,20 +184,16 @@ private fun SpeedTestScreenContent(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-        ) {
+        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             // Scrollable content takes all available space.
             // No end padding here — the URL row's globe button must sit flush right to
             // visually align with the ℹ action icon in the top app bar.
             // All other rows restore the 24 dp end margin via their own padding modifier.
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 24.dp, end = 4.dp)
-                    .verticalScroll(rememberScrollState()),
+                modifier =
+                    Modifier.weight(1f)
+                        .padding(start = 24.dp, end = 4.dp)
+                        .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Row(
@@ -243,7 +233,8 @@ private fun SpeedTestScreenContent(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Close,
-                                        contentDescription = stringResource(R.string.server_list_clear_selection_cd),
+                                        contentDescription =
+                                            stringResource(R.string.server_list_clear_selection_cd),
                                     )
                                 }
                             },
@@ -281,21 +272,23 @@ private fun SpeedTestScreenContent(
                                     onServerUrlChange(newUrl)
                                 },
                                 label = { Text(stringResource(R.string.server_url)) },
-                                placeholder = { Text(stringResource(R.string.server_url_placeholder)) },
+                                placeholder = {
+                                    Text(stringResource(R.string.server_url_placeholder))
+                                },
                                 singleLine = true,
                                 interactionSource = historyInteractionSource,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    // Hide the dropdown when focus truly leaves the field
-                                    // (keyboard dismissed, another element tapped, navigation).
-                                    .onFocusChanged { if (!it.isFocused) showHistory = false },
-                                keyboardOptions = KeyboardOptions(
-                                    keyboardType = KeyboardType.Uri,
-                                    imeAction = ImeAction.Done,
-                                ),
-                                keyboardActions = KeyboardActions(
-                                    onDone = { focusManager.clearFocus() },
-                                ),
+                                modifier =
+                                    Modifier.fillMaxWidth()
+                                        // Hide the dropdown when focus truly leaves the field
+                                        // (keyboard dismissed, another element tapped, navigation).
+                                        .onFocusChanged { if (!it.isFocused) showHistory = false },
+                                keyboardOptions =
+                                    KeyboardOptions(
+                                        keyboardType = KeyboardType.Uri,
+                                        imeAction = ImeAction.Done,
+                                    ),
+                                keyboardActions =
+                                    KeyboardActions(onDone = { focusManager.clearFocus() }),
                                 enabled = !isRunning,
                             )
 
@@ -362,11 +355,12 @@ private fun SpeedTestScreenContent(
                         } else {
                             Icon(
                                 imageVector = Icons.Default.Public,
-                                contentDescription = stringResource(R.string.public_server_list_load_cd),
-                                tint = if (state.publicServerList.isNotEmpty())
-                                    MaterialTheme.colorScheme.primary
-                                else
-                                    MaterialTheme.colorScheme.onSurfaceVariant,
+                                contentDescription =
+                                    stringResource(R.string.public_server_list_load_cd),
+                                tint =
+                                    if (state.publicServerList.isNotEmpty())
+                                        MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -381,35 +375,39 @@ private fun SpeedTestScreenContent(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        val stopButton = @Composable {
-                            OutlinedButton(
-                                onClick = onStopTest,
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                Text(stringResource(R.string.stop_test))
+                        val stopButton =
+                            @Composable {
+                                OutlinedButton(
+                                    onClick = onStopTest,
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Text(stringResource(R.string.stop_test))
+                                }
                             }
-                        }
-                        val runningIndicator = @Composable {
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center,
-                            ) {
-                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    text = when (state.phase) {
-                                        TestPhase.PING -> stringResource(R.string.measuring_ping)
-                                        TestPhase.DOWNLOAD -> stringResource(R.string.testing_download)
-                                        TestPhase.UPLOAD -> stringResource(R.string.testing_upload)
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                        val runningIndicator =
+                            @Composable {
+                                Column(
+                                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center,
+                                ) {
+                                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        text =
+                                            when (state.phase) {
+                                                TestPhase.PING ->
+                                                    stringResource(R.string.measuring_ping)
+                                                TestPhase.DOWNLOAD ->
+                                                    stringResource(R.string.testing_download)
+                                                TestPhase.UPLOAD ->
+                                                    stringResource(R.string.testing_upload)
+                                            },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                             }
-                        }
 
                         // Stop button on same side as the test that's running
                         if (state.selectedTestIpv6 == true) {
@@ -466,7 +464,6 @@ private fun SpeedTestScreenContent(
                     }
                 }
 
-
                 state.error?.let {
                     Spacer(Modifier.height(8.dp))
                     Text(
@@ -509,8 +506,9 @@ private fun SpeedTestScreenContent(
                         value = "%.2f Mbps".format(state.downloadMbps),
                         modifier = Modifier.weight(1f),
                         highlight = state.phase == TestPhase.DOWNLOAD,
-                        progress = if (state.phase == TestPhase.DOWNLOAD) state.downloadProgress
-                        else if (state.downloadProgress >= 1f) 1f else 0f,
+                        progress =
+                            if (state.phase == TestPhase.DOWNLOAD) state.downloadProgress
+                            else if (state.downloadProgress >= 1f) 1f else 0f,
                     )
                     MetricCard(
                         icon = Icons.Default.CloudUpload,
@@ -518,8 +516,9 @@ private fun SpeedTestScreenContent(
                         value = "%.2f Mbps".format(state.uploadMbps),
                         modifier = Modifier.weight(1f),
                         highlight = state.phase == TestPhase.UPLOAD,
-                        progress = if (state.phase == TestPhase.UPLOAD) state.uploadProgress
-                        else if (state.uploadProgress >= 1f) 1f else 0f,
+                        progress =
+                            if (state.phase == TestPhase.UPLOAD) state.uploadProgress
+                            else if (state.uploadProgress >= 1f) 1f else 0f,
                     )
                 }
 
@@ -532,16 +531,19 @@ private fun SpeedTestScreenContent(
                     modifier = Modifier.padding(end = 20.dp),
                 )
 
-                val hasPreflightIp = !state.preflightIpv4.isNullOrBlank() || !state.preflightIpv6.isNullOrBlank()
+                val hasPreflightIp =
+                    !state.preflightIpv4.isNullOrBlank() || !state.preflightIpv6.isNullOrBlank()
                 if (hasPreflightIp || state.ipInfo != null) {
                     // Build raw-IP copy text: preflight IPs if available, else the ipInfo address.
-                    val ipCopyText = buildList {
-                        state.preflightIpv4?.takeIf { it.isNotBlank() }?.let { add(it) }
-                        state.preflightIpv6?.takeIf { it.isNotBlank() }?.let { add(it) }
-                        if (isEmpty()) {
-                            state.ipInfo?.ip?.takeIf { it.isNotBlank() }?.let { add(it) }
-                        }
-                    }.joinToString("\n")
+                    val ipCopyText =
+                        buildList {
+                                state.preflightIpv4?.takeIf { it.isNotBlank() }?.let { add(it) }
+                                state.preflightIpv6?.takeIf { it.isNotBlank() }?.let { add(it) }
+                                if (isEmpty()) {
+                                    state.ipInfo?.ip?.takeIf { it.isNotBlank() }?.let { add(it) }
+                                }
+                            }
+                            .joinToString("\n")
 
                     val ipCopiedMessage = stringResource(R.string.ip_copied)
 
@@ -557,9 +559,10 @@ private fun SpeedTestScreenContent(
                             }
                         },
                         modifier = Modifier.fillMaxWidth().padding(end = 20.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        ),
+                        colors =
+                            CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant
+                            ),
                     ) {
                         Column(Modifier.padding(16.dp)) {
                             Row(
@@ -593,18 +596,23 @@ private fun SpeedTestScreenContent(
                                 Text(
                                     stringResource(R.string.ip_information_ipv4, it),
                                     style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = if (state.selectedTestIpv6 == false) FontWeight.Bold else FontWeight.Normal,
+                                    fontWeight =
+                                        if (state.selectedTestIpv6 == false) FontWeight.Bold
+                                        else FontWeight.Normal,
                                 )
                             }
                             state.preflightIpv6?.let {
                                 Text(
                                     stringResource(R.string.ip_information_ipv6, it),
                                     style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = if (state.selectedTestIpv6 == true) FontWeight.Bold else FontWeight.Normal,
+                                    fontWeight =
+                                        if (state.selectedTestIpv6 == true) FontWeight.Bold
+                                        else FontWeight.Normal,
                                 )
                             }
 
-                            // Avoid duplicate selected-IP row during tests when preflight IPs are already shown.
+                            // Avoid duplicate selected-IP row during tests when preflight IPs are
+                            // already shown.
                             if (!hasPreflightIp) {
                                 state.ipInfo?.let { info ->
                                     Text(info.ip, style = MaterialTheme.typography.bodyMedium)
@@ -631,9 +639,7 @@ private fun SpeedTestScreenContent(
                     style = MaterialTheme.typography.bodySmall,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
                 )
             }
         } // end outer column
@@ -645,37 +651,38 @@ private fun SpeedTestScreenContent(
 private fun SpeedTestScreenPreview() {
     LibreSpeedyTheme {
         SpeedTestScreenContent(
-            state = SpeedTestUiState(
-                serverUrl = "https://speed.example.com",
-                phase = TestPhase.DONE,
-                ping = 14.7,
-                jitter = 1.9,
-                downloadMbps = 312.45,
-                uploadMbps = 94.22,
-                isIpv4Reachable = true,
-                isIpv6Reachable = true,
-                statusText = "IPv4 ✓ • IPv6 ✓",
-                preflightIpv4 = "198.51.100.7",
-                preflightIpv6 = "2001:db8::7",
-                serverUrlHistory = listOf(
-                    "https://speed.example.com",
-                    "https://speedtest.another.net",
+            state =
+                SpeedTestUiState(
+                    serverUrl = "https://speed.example.com",
+                    phase = TestPhase.DONE,
+                    ping = 14.7,
+                    jitter = 1.9,
+                    downloadMbps = 312.45,
+                    uploadMbps = 94.22,
+                    isIpv4Reachable = true,
+                    isIpv6Reachable = true,
+                    statusText = "IPv4 ✓ • IPv6 ✓",
+                    preflightIpv4 = "198.51.100.7",
+                    preflightIpv6 = "2001:db8::7",
+                    serverUrlHistory =
+                        listOf("https://speed.example.com", "https://speedtest.another.net"),
+                    downloadSamples =
+                        listOf(
+                            BandwidthSample(0.0f, 40.0),
+                            BandwidthSample(0.25f, 120.0),
+                            BandwidthSample(0.5f, 260.0),
+                            BandwidthSample(0.75f, 310.0),
+                            BandwidthSample(1.0f, 300.0),
+                        ),
+                    uploadSamples =
+                        listOf(
+                            BandwidthSample(0.0f, 12.0),
+                            BandwidthSample(0.25f, 38.0),
+                            BandwidthSample(0.5f, 71.0),
+                            BandwidthSample(0.75f, 88.0),
+                            BandwidthSample(1.0f, 94.0),
+                        ),
                 ),
-                downloadSamples = listOf(
-                    BandwidthSample(0.0f, 40.0),
-                    BandwidthSample(0.25f, 120.0),
-                    BandwidthSample(0.5f, 260.0),
-                    BandwidthSample(0.75f, 310.0),
-                    BandwidthSample(1.0f, 300.0),
-                ),
-                uploadSamples = listOf(
-                    BandwidthSample(0.0f, 12.0),
-                    BandwidthSample(0.25f, 38.0),
-                    BandwidthSample(0.5f, 71.0),
-                    BandwidthSample(0.75f, 88.0),
-                    BandwidthSample(1.0f, 94.0),
-                ),
-            ),
             onServerUrlChange = {},
             onServerHistorySelected = {},
             onStartTest = {},
@@ -704,34 +711,37 @@ private fun SpeedTestScreenPreview() {
 private fun SpeedTestScreenDarkRunningPreview() {
     LibreSpeedyTheme(darkTheme = true) {
         SpeedTestScreenContent(
-            state = SpeedTestUiState(
-                serverUrl = "https://speed.example.com",
-                phase = TestPhase.DOWNLOAD,
-                ping = 15.6,
-                jitter = 2.4,
-                downloadMbps = 186.8,
-                uploadMbps = 42.1,
-                downloadProgress = 0.46f,
-                uploadProgress = 0f,
-                selectedTestIpv6 = true,
-                isIpv4Reachable = true,
-                isIpv6Reachable = true,
-                statusText = "Download: 4 streams · 7s / 15s",
-                preflightIpv4 = "198.51.100.7",
-                preflightIpv6 = "2001:db8::7",
-                downloadSamples = listOf(
-                    BandwidthSample(0.0f, 32.0),
-                    BandwidthSample(0.12f, 88.0),
-                    BandwidthSample(0.24f, 124.0),
-                    BandwidthSample(0.36f, 173.0),
-                    BandwidthSample(0.46f, 187.0),
+            state =
+                SpeedTestUiState(
+                    serverUrl = "https://speed.example.com",
+                    phase = TestPhase.DOWNLOAD,
+                    ping = 15.6,
+                    jitter = 2.4,
+                    downloadMbps = 186.8,
+                    uploadMbps = 42.1,
+                    downloadProgress = 0.46f,
+                    uploadProgress = 0f,
+                    selectedTestIpv6 = true,
+                    isIpv4Reachable = true,
+                    isIpv6Reachable = true,
+                    statusText = "Download: 4 streams · 7s / 15s",
+                    preflightIpv4 = "198.51.100.7",
+                    preflightIpv6 = "2001:db8::7",
+                    downloadSamples =
+                        listOf(
+                            BandwidthSample(0.0f, 32.0),
+                            BandwidthSample(0.12f, 88.0),
+                            BandwidthSample(0.24f, 124.0),
+                            BandwidthSample(0.36f, 173.0),
+                            BandwidthSample(0.46f, 187.0),
+                        ),
+                    uploadSamples =
+                        listOf(
+                            BandwidthSample(0.0f, 0.0),
+                            BandwidthSample(0.2f, 18.0),
+                            BandwidthSample(0.4f, 33.0),
+                        ),
                 ),
-                uploadSamples = listOf(
-                    BandwidthSample(0.0f, 0.0),
-                    BandwidthSample(0.2f, 18.0),
-                    BandwidthSample(0.4f, 33.0),
-                ),
-            ),
             onServerUrlChange = {},
             onServerHistorySelected = {},
             onStartTest = {},
@@ -748,8 +758,3 @@ private fun SpeedTestScreenDarkRunningPreview() {
         )
     }
 }
-
-
-
-
-

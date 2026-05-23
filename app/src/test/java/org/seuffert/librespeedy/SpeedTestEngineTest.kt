@@ -8,6 +8,10 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.spyk
 import io.mockk.verify
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLongArray
+import kotlin.system.measureTimeMillis
 import kotlinx.coroutines.test.runTest
 import okhttp3.Call
 import okhttp3.OkHttpClient
@@ -18,10 +22,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.io.IOException
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicLongArray
-import kotlin.system.measureTimeMillis
 
 class SpeedTestEngineTest {
 
@@ -49,14 +49,26 @@ class SpeedTestEngineTest {
 
     @Test
     fun `baseUrl should append backend if missing`() {
-        assertEquals("https://example.com/backend", engine.baseUrl("https://example.com").toString())
-        assertEquals("https://example.com/backend", engine.baseUrl("https://example.com/").toString())
+        assertEquals(
+            "https://example.com/backend",
+            engine.baseUrl("https://example.com").toString(),
+        )
+        assertEquals(
+            "https://example.com/backend",
+            engine.baseUrl("https://example.com/").toString(),
+        )
     }
 
     @Test
     fun `baseUrl should not append backend if already present`() {
-        assertEquals("https://example.com/backend", engine.baseUrl("https://example.com/backend").toString())
-        assertEquals("https://example.com/backend", engine.baseUrl("https://example.com/backend/").toString())
+        assertEquals(
+            "https://example.com/backend",
+            engine.baseUrl("https://example.com/backend").toString(),
+        )
+        assertEquals(
+            "https://example.com/backend",
+            engine.baseUrl("https://example.com/backend/").toString(),
+        )
     }
 
     @Test
@@ -79,7 +91,7 @@ class SpeedTestEngineTest {
         val mockCall = mockk<Call>()
         val mockResponse = mockk<Response>()
         val spiedEngine = spyk(engine, recordPrivateCalls = true)
-        
+
         every { spiedEngine["getClient"](any<Boolean>()) } returns mockClient
         every { mockClient.newCall(any()) } returns mockCall
         every { mockCall.execute() } returns mockResponse
@@ -87,62 +99,70 @@ class SpeedTestEngineTest {
         every { mockResponse.code } returns 200
         every { mockResponse.body } returns json.toResponseBody(null)
         every { mockResponse.close() } returns Unit
-        
+
         val result = spiedEngine.fetchIpInfo("https://server.com")
         assertEquals("1.2.3.4", result.ip)
         assertEquals("My ISP", result.isp)
     }
 
     @Test
-    fun `measureUpload should cancel active call by hard deadline when throughput never leaves warmup`() = runTest {
-        val mockCall = mockk<Call>()
-        val canceled = AtomicBoolean(false)
-        val timeout = Timeout()
-        val spiedEngine = spyk(engine, recordPrivateCalls = true)
+    fun `measureUpload should cancel active call by hard deadline when throughput never leaves warmup`() =
+        runTest {
+            val mockCall = mockk<Call>()
+            val canceled = AtomicBoolean(false)
+            val timeout = Timeout()
+            val spiedEngine = spyk(engine, recordPrivateCalls = true)
 
-        every { spiedEngine["getClient"](any<Boolean>()) } returns mockClient
-        every { mockClient.newCall(any()) } returns mockCall
-        every { mockCall.timeout() } returns timeout
-        every { mockCall.cancel() } answers { canceled.set(true) }
-        every { mockCall.isCanceled() } answers { canceled.get() }
-        every { mockCall.execute() } answers {
-            while (!canceled.get()) {
-                Thread.sleep(25)
+            every { spiedEngine["getClient"](any<Boolean>()) } returns mockClient
+            every { mockClient.newCall(any()) } returns mockCall
+            every { mockCall.timeout() } returns timeout
+            every { mockCall.cancel() } answers { canceled.set(true) }
+            every { mockCall.isCanceled() } answers { canceled.get() }
+            every { mockCall.execute() } answers
+                {
+                    while (!canceled.get()) {
+                        Thread.sleep(25)
+                    }
+                    throw IOException("Canceled")
+                }
+
+            val elapsedMs = measureTimeMillis {
+                val (raw, calculated) =
+                    spiedEngine.measureUpload(
+                        serverUrl = "https://server.com",
+                        durationSeconds = 1,
+                        streams = 1,
+                    )
+                assertEquals(0.0, raw, 0.0)
+                assertEquals(0.0, calculated, 0.0)
             }
-            throw IOException("Canceled")
-        }
 
-        val elapsedMs = measureTimeMillis {
-            val (raw, calculated) = spiedEngine.measureUpload(
-                serverUrl = "https://server.com",
-                durationSeconds = 1,
-                streams = 1,
+            verify(atLeast = 1) { mockCall.cancel() }
+            assertTrue(
+                "Upload should stop within warmup plus measured duration window",
+                elapsedMs < 10_000,
             )
-            assertEquals(0.0, raw, 0.0)
-            assertEquals(0.0, calculated, 0.0)
         }
-
-        verify(atLeast = 1) { mockCall.cancel() }
-        assertTrue("Upload should stop within warmup plus measured duration window", elapsedMs < 10_000)
-    }
 
     @Test
     fun `per-stream warmup budget correctly discards initial bytes and counts the rest`() {
         val budget = SpeedTestEngine.UPLOAD_STREAM_WARMUP_BYTES.toLong()
 
         // Builds an isolated accumulator that mirrors the onBytesWritten closure in measureUpload.
-        fun makeAccumulator(): Triple<AtomicLongArray, java.util.concurrent.atomic.AtomicLong, (Long) -> Unit> {
+        fun makeAccumulator():
+            Triple<AtomicLongArray, java.util.concurrent.atomic.AtomicLong, (Long) -> Unit> {
             val remaining = AtomicLongArray(1).also { it.set(0, budget) }
             val total = java.util.concurrent.atomic.AtomicLong(0L)
             val fn: (Long) -> Unit = { writtenDelta ->
                 val discard = remaining.get(0)
-                val countable = if (discard > 0L) {
-                    val consumed = minOf(discard, writtenDelta)
-                    remaining.getAndAdd(0, -consumed)
-                    writtenDelta - consumed
-                } else {
-                    writtenDelta
-                }
+                val countable =
+                    if (discard > 0L) {
+                        val consumed = minOf(discard, writtenDelta)
+                        remaining.getAndAdd(0, -consumed)
+                        writtenDelta - consumed
+                    } else {
+                        writtenDelta
+                    }
                 if (countable > 0L) total.addAndGet(countable)
             }
             return Triple(remaining, total, fn)
@@ -151,24 +171,24 @@ class SpeedTestEngineTest {
         // Case 1: write exactly the budget — nothing should be counted, budget exhausted.
         val (r1, t1, a1) = makeAccumulator()
         a1(budget)
-        assertEquals(0L, r1.get(0))   // budget fully consumed
-        assertEquals(0L, t1.get())    // nothing counted yet
-        a1(1L)                         // next byte post-budget must count
+        assertEquals(0L, r1.get(0)) // budget fully consumed
+        assertEquals(0L, t1.get()) // nothing counted yet
+        a1(1L) // next byte post-budget must count
         assertEquals(1L, t1.get())
 
         // Case 2: single write spanning the boundary (budget + 100 bytes).
         val (r2, t2, a2) = makeAccumulator()
         a2(budget + 100L)
         assertEquals(0L, r2.get(0))
-        assertEquals(100L, t2.get())  // only bytes past the budget are counted
+        assertEquals(100L, t2.get()) // only bytes past the budget are counted
 
         // Case 3: two writes straddling the boundary.
         val (r3, t3, a3) = makeAccumulator()
-        a3(budget / 2)                 // first half: all discarded
+        a3(budget / 2) // first half: all discarded
         assertEquals(0L, t3.get())
-        a3(budget / 2 + 50L)          // second half exhausts budget; 50 bytes counted
+        a3(budget / 2 + 50L) // second half exhausts budget; 50 bytes counted
         assertEquals(50L, t3.get())
-        a3(200L)                       // budget gone: all 200 counted
+        a3(200L) // budget gone: all 200 counted
         assertEquals(250L, t3.get())
         assertEquals(0L, r3.get(0))
     }

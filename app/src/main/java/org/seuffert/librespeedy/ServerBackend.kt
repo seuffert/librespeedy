@@ -26,16 +26,15 @@ data class ResolvedServerBackend(
     /** URL of the sponsor as provided by the public server list; null if unset or custom server. */
     val sponsorURL: String? = null,
     /**
-     * Round-trip time to the server's [pingUrl] endpoint in milliseconds,
-     * measured once after the public server list is loaded and DNS-validated.
-     * `null` for custom servers or if the probe failed / timed out.
-     * Use this to rank servers by latency and pre-select the fastest one.
+     * Round-trip time to the server's [pingUrl] endpoint in milliseconds, measured once after the
+     * public server list is loaded and DNS-validated. `null` for custom servers or if the probe
+     * failed / timed out. Use this to rank servers by latency and pre-select the fastest one.
      */
     val pingMs: Long? = null,
     /**
      * First IP address resolved from the server's hostname during the DNS filter step
-     * ([org.seuffert.librespeedy.PublicServerListLoader.filterByDns]), stored as a
-     * dotted-decimal or colon-separated string (e.g. "93.184.216.34" or "2606:2800::1").
+     * ([org.seuffert.librespeedy.PublicServerListLoader.filterByDns]), stored as a dotted-decimal
+     * or colon-separated string (e.g. "93.184.216.34" or "2606:2800::1").
      *
      * `null` for manually entered custom servers or if population was skipped.
      *
@@ -48,13 +47,12 @@ data class ResolvedServerBackend(
      *
      * Populated from the bundled DB-IP Country Lite database by
      * [org.seuffert.librespeedy.CountryLookupRepository] during
-     * [org.seuffert.librespeedy.PublicServerListLoader.load].
-     * `null` for custom servers, private/reserved IP ranges, or if the
-     * DB-IP asset could not be opened.
+     * [org.seuffert.librespeedy.PublicServerListLoader.load]. `null` for custom servers,
+     * private/reserved IP ranges, or if the DB-IP asset could not be opened.
      *
      * The server-selection UI renders the country flag emoji via
-     * [org.seuffert.librespeedy.ui.components.countryFlagEmoji]; falls back to "🌐"
-     * when this field is `null`.
+     * [org.seuffert.librespeedy.ui.components.countryFlagEmoji]; falls back to "🌐" when this field
+     * is `null`.
      */
     val countryCode: String? = null,
 )
@@ -74,13 +72,12 @@ object ServerBackendResolver {
         sponsorURL: String? = null,
         /**
          * First resolved IP for this server; passed through from
-         * [org.seuffert.librespeedy.PublicServerListLoader.filterByDns].
-         * `null` for custom servers.
+         * [org.seuffert.librespeedy.PublicServerListLoader.filterByDns]. `null` for custom servers.
          */
         resolvedIp: String? = null,
         /**
-         * ISO 3166-1 alpha-2 country code from the DB-IP lookup step.
-         * `null` for custom servers or when the IP is not found in the database.
+         * ISO 3166-1 alpha-2 country code from the DB-IP lookup step. `null` for custom servers or
+         * when the IP is not found in the database.
          */
         countryCode: String? = null,
     ): ResolvedServerBackend {
@@ -90,10 +87,26 @@ object ServerBackendResolver {
             rawBaseUrl = rawBaseUrl,
             baseUrl = normalizedBaseUrl,
             endpointOverrides = endpointOverrides,
-            downloadUrl = resolveEndpoint(normalizedBaseUrl, endpointOverrides.download, DEFAULT_DOWNLOAD_ENDPOINT),
-            uploadUrl = resolveEndpoint(normalizedBaseUrl, endpointOverrides.upload, DEFAULT_UPLOAD_ENDPOINT),
-            pingUrl = resolveEndpoint(normalizedBaseUrl, endpointOverrides.ping, DEFAULT_PING_ENDPOINT),
-            getIpUrl = resolveEndpoint(normalizedBaseUrl, endpointOverrides.getIp, DEFAULT_GET_IP_ENDPOINT),
+            downloadUrl =
+                resolveEndpoint(
+                    normalizedBaseUrl,
+                    endpointOverrides.download,
+                    DEFAULT_DOWNLOAD_ENDPOINT,
+                ),
+            uploadUrl =
+                resolveEndpoint(
+                    normalizedBaseUrl,
+                    endpointOverrides.upload,
+                    DEFAULT_UPLOAD_ENDPOINT,
+                ),
+            pingUrl =
+                resolveEndpoint(normalizedBaseUrl, endpointOverrides.ping, DEFAULT_PING_ENDPOINT),
+            getIpUrl =
+                resolveEndpoint(
+                    normalizedBaseUrl,
+                    endpointOverrides.getIp,
+                    DEFAULT_GET_IP_ENDPOINT,
+                ),
             id = id,
             sponsorName = sponsorName,
             sponsorURL = sponsorURL,
@@ -105,14 +118,17 @@ object ServerBackendResolver {
     internal fun normalizeBaseUrl(serverUrl: String): HttpUrl {
         val url = serverUrl.trim().trimEnd('/')
 
-        val httpUrl = try {
-            url.toHttpUrl()
-        } catch (e: IllegalArgumentException) {
-            throw SpeedTestException("Invalid URL format: ${e.message}")
-        }
+        val httpUrl =
+            try {
+                url.toHttpUrl()
+            } catch (e: IllegalArgumentException) {
+                throw SpeedTestException("Invalid URL format: ${e.message}")
+            }
 
         if (httpUrl.scheme != "http" && httpUrl.scheme != "https") {
-            throw SpeedTestException("URL must use http:// or https:// scheme, got: ${httpUrl.scheme}")
+            throw SpeedTestException(
+                "URL must use http:// or https:// scheme, got: ${httpUrl.scheme}"
+            )
         }
 
         val path = httpUrl.encodedPath
@@ -123,27 +139,33 @@ object ServerBackendResolver {
         }
     }
 
-    private fun resolveEndpoint(baseUrl: HttpUrl, override: String?, defaultPathSegment: String): HttpUrl {
+    private fun resolveEndpoint(
+        baseUrl: HttpUrl,
+        override: String?,
+        defaultPathSegment: String,
+    ): HttpUrl {
         val raw = override?.trim().orEmpty()
         if (raw.isEmpty()) {
             return baseUrl.newBuilder().addPathSegment(defaultPathSegment).build()
         }
 
-        val backendDirectoryBase = if (baseUrl.encodedPath.endsWith("/")) {
-            baseUrl
-        } else {
-            baseUrl.newBuilder().addPathSegment("").build()
-        }
+        val backendDirectoryBase =
+            if (baseUrl.encodedPath.endsWith("/")) {
+                baseUrl
+            } else {
+                baseUrl.newBuilder().addPathSegment("").build()
+            }
 
-        val resolved = backendDirectoryBase.resolve(raw)
-            ?: throw SpeedTestException("Invalid endpoint URL: $raw")
+        val resolved =
+            backendDirectoryBase.resolve(raw)
+                ?: throw SpeedTestException("Invalid endpoint URL: $raw")
 
         if (resolved.scheme != "http" && resolved.scheme != "https") {
-            throw SpeedTestException("Endpoint must use http:// or https:// scheme, got: ${resolved.scheme}")
+            throw SpeedTestException(
+                "Endpoint must use http:// or https:// scheme, got: ${resolved.scheme}"
+            )
         }
 
         return resolved
     }
 }
-
-

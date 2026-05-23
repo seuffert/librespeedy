@@ -4,6 +4,7 @@ import android.util.Log
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
+import java.net.InetAddress
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -12,14 +13,13 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.net.InetAddress
 
 /**
  * Unit tests for [PublicServerListLoader].
  *
- * Network-level behaviour (OkHttp, the Mutex, Dispatchers.IO) is not exercised
- * here; those concerns are integration-test territory. The internal methods
- * parseServerList, filterByDns, and probeLatency are tested directly.
+ * Network-level behaviour (OkHttp, the Mutex, Dispatchers.IO) is not exercised here; those concerns
+ * are integration-test territory. The internal methods parseServerList, filterByDns, and
+ * probeLatency are tested directly.
  */
 class PublicServerListLoaderTest {
 
@@ -29,8 +29,8 @@ class PublicServerListLoaderTest {
         every { lookupCountry(any()) } returns null
     }
     /**
-     * Default DNS resolver: every hostname resolves to a fake address.
-     * Uses [InetAddress.getByAddress] with raw bytes to avoid any real network I/O.
+     * Default DNS resolver: every hostname resolves to a fake address. Uses
+     * [InetAddress.getByAddress] with raw bytes to avoid any real network I/O.
      */
     private val allPassDns = DnsResolver { listOf(fakeInetAddress("93.184.216.34")) }
     /** Default pinger: every probe returns 25 ms. */
@@ -47,7 +47,13 @@ class PublicServerListLoaderTest {
         every { Log.e(any<String>(), any<String>()) } returns 0
         every { Log.e(any<String>(), any<String>(), any<Throwable>()) } returns 0
 
-        loader = PublicServerListLoader(okhttp3.OkHttpClient(), allPassDns, fixedPinger, noOpCountryLookup)
+        loader =
+            PublicServerListLoader(
+                okhttp3.OkHttpClient(),
+                allPassDns,
+                fixedPinger,
+                noOpCountryLookup,
+            )
     }
 
     // -------------------------------------------------------------------------
@@ -55,9 +61,9 @@ class PublicServerListLoaderTest {
     // -------------------------------------------------------------------------
 
     /**
-     * Creates an [InetAddress] from a dotted-decimal IPv4 string without performing
-     * any real DNS lookup.  Used to supply fake resolved addresses to [DnsResolver]
-     * fakes without touching the network.
+     * Creates an [InetAddress] from a dotted-decimal IPv4 string without performing any real DNS
+     * lookup. Used to supply fake resolved addresses to [DnsResolver] fakes without touching the
+     * network.
      */
     private fun fakeInetAddress(dotted: String = "93.184.216.34"): InetAddress {
         val bytes = dotted.split(".").map { it.toInt().toByte() }.toByteArray()
@@ -74,7 +80,8 @@ class PublicServerListLoaderTest {
         getIpURL: String = "getIP.php",
         sponsorName: String = "ACME",
         sponsorURL: String = "https://acme.example.com",
-    ) = """
+    ) =
+        """
         [{
             "name": "$name",
             "server": "$server",
@@ -86,7 +93,8 @@ class PublicServerListLoaderTest {
             "sponsorName": "$sponsorName",
             "sponsorURL": "$sponsorURL"
         }]
-    """.trimIndent()
+    """
+            .trimIndent()
 
     // -------------------------------------------------------------------------
     // Happy-path: Clouvider-style (server already ends with /backend)
@@ -94,17 +102,18 @@ class PublicServerListLoaderTest {
 
     @Test
     fun `parseServerList resolves Clouvider-style server with trailing backend segment`() {
-        val json = serverJson(
-            name = "Amsterdam, Netherlands (Clouvider)",
-            server = "https://ams.speedtest.clouvider.net/backend",
-            id = 51,
-            dlURL = "garbage.php",
-            ulURL = "empty.php",
-            pingURL = "empty.php",
-            getIpURL = "getIP.php",
-            sponsorName = "Clouvider",
-            sponsorURL = "https://www.clouvider.co.uk/",
-        )
+        val json =
+            serverJson(
+                name = "Amsterdam, Netherlands (Clouvider)",
+                server = "https://ams.speedtest.clouvider.net/backend",
+                id = 51,
+                dlURL = "garbage.php",
+                ulURL = "empty.php",
+                pingURL = "empty.php",
+                getIpURL = "getIP.php",
+                sponsorName = "Clouvider",
+                sponsorURL = "https://www.clouvider.co.uk/",
+            )
 
         val results = loader.parseServerList(json)
 
@@ -117,19 +126,19 @@ class PublicServerListLoaderTest {
         // Endpoint URLs must resolve relative to the raw server root
         assertEquals(
             "https://ams.speedtest.clouvider.net/backend/garbage.php",
-            server.downloadUrl.toString()
+            server.downloadUrl.toString(),
         )
         assertEquals(
             "https://ams.speedtest.clouvider.net/backend/empty.php",
-            server.uploadUrl.toString()
+            server.uploadUrl.toString(),
         )
         assertEquals(
             "https://ams.speedtest.clouvider.net/backend/empty.php",
-            server.pingUrl.toString()
+            server.pingUrl.toString(),
         )
         assertEquals(
             "https://ams.speedtest.clouvider.net/backend/getIP.php",
-            server.getIpUrl.toString()
+            server.getIpUrl.toString(),
         )
     }
 
@@ -139,17 +148,18 @@ class PublicServerListLoaderTest {
 
     @Test
     fun `parseServerList resolves Sharktech-style server where dlURL carries backend prefix`() {
-        val json = serverJson(
-            name = "Amsterdam, Netherlands (Sharktech)",
-            server = "https://amsspeed.sharktech.net",
-            id = 94,
-            dlURL = "backend/garbage.php",
-            ulURL = "backend/empty.php",
-            pingURL = "backend/empty.php",
-            getIpURL = "backend/getIP.php",
-            sponsorName = "Sharktech",
-            sponsorURL = "https://sharktech.net",
-        )
+        val json =
+            serverJson(
+                name = "Amsterdam, Netherlands (Sharktech)",
+                server = "https://amsspeed.sharktech.net",
+                id = 94,
+                dlURL = "backend/garbage.php",
+                ulURL = "backend/empty.php",
+                pingURL = "backend/empty.php",
+                getIpURL = "backend/getIP.php",
+                sponsorName = "Sharktech",
+                sponsorURL = "https://sharktech.net",
+            )
 
         val results = loader.parseServerList(json)
 
@@ -160,20 +170,14 @@ class PublicServerListLoaderTest {
         // Key assertion: no double "backend/backend/" segment
         assertEquals(
             "https://amsspeed.sharktech.net/backend/garbage.php",
-            server.downloadUrl.toString()
+            server.downloadUrl.toString(),
         )
         assertEquals(
             "https://amsspeed.sharktech.net/backend/empty.php",
-            server.uploadUrl.toString()
+            server.uploadUrl.toString(),
         )
-        assertEquals(
-            "https://amsspeed.sharktech.net/backend/empty.php",
-            server.pingUrl.toString()
-        )
-        assertEquals(
-            "https://amsspeed.sharktech.net/backend/getIP.php",
-            server.getIpUrl.toString()
-        )
+        assertEquals("https://amsspeed.sharktech.net/backend/empty.php", server.pingUrl.toString())
+        assertEquals("https://amsspeed.sharktech.net/backend/getIP.php", server.getIpUrl.toString())
     }
 
     // -------------------------------------------------------------------------
@@ -207,7 +211,8 @@ class PublicServerListLoaderTest {
 
     @Test
     fun `parseServerList returns all valid entries from a multi-entry list`() {
-        val json = """
+        val json =
+            """
             [
                 {
                     "name": "Server A",
@@ -232,7 +237,8 @@ class PublicServerListLoaderTest {
                     "sponsorURL": "NULL"
                 }
             ]
-        """.trimIndent()
+        """
+                .trimIndent()
 
         val results = loader.parseServerList(json)
 
@@ -250,7 +256,8 @@ class PublicServerListLoaderTest {
 
     @Test
     fun `parseServerList skips entry with invalid server URL and returns remaining entries`() {
-        val json = """
+        val json =
+            """
             [
                 {
                     "name": "Bad Server",
@@ -275,7 +282,8 @@ class PublicServerListLoaderTest {
                     "sponsorURL": "https://good-sponsor.example.com"
                 }
             ]
-        """.trimIndent()
+        """
+                .trimIndent()
 
         val results = loader.parseServerList(json)
 
@@ -350,29 +358,26 @@ class PublicServerListLoaderTest {
 
     @Test
     fun `filterByDns keeps servers whose hostname resolves`() = runTest {
-        val servers = loader.parseServerList(
-            serverJson(server = "https://good.example.com/backend"),
-        )
+        val servers =
+            loader.parseServerList(serverJson(server = "https://good.example.com/backend"))
         val filtered = loaderWithDns { _ -> listOf(fakeInetAddress()) }.filterByDns(servers)
         assertEquals(1, filtered.size)
     }
 
     @Test
     fun `filterByDns removes servers whose hostname does not resolve`() = runTest {
-        val servers = loader.parseServerList(
-            serverJson(server = "https://dead.example.com/backend"),
-        )
+        val servers =
+            loader.parseServerList(serverJson(server = "https://dead.example.com/backend"))
         val filtered = loaderWithDns { null }.filterByDns(servers)
         assertTrue(filtered.isEmpty())
     }
 
     @Test
     fun `filterByDns populates resolvedIp with the first resolved address`() = runTest {
-        val servers = loader.parseServerList(
-            serverJson(server = "https://good.example.com/backend"),
-        )
-        val filtered = loaderWithDns { _ -> listOf(fakeInetAddress("93.184.216.34")) }
-            .filterByDns(servers)
+        val servers =
+            loader.parseServerList(serverJson(server = "https://good.example.com/backend"))
+        val filtered =
+            loaderWithDns { _ -> listOf(fakeInetAddress("93.184.216.34")) }.filterByDns(servers)
 
         assertEquals(1, filtered.size)
         // The first address's hostAddress string must be stored on the server.
@@ -382,7 +387,8 @@ class PublicServerListLoaderTest {
 
     @Test
     fun `filterByDns filters mixed list keeping only resolvable servers`() = runTest {
-        val json = """
+        val json =
+            """
             [
                 {
                     "name": "Alive",
@@ -407,15 +413,18 @@ class PublicServerListLoaderTest {
                     "sponsorURL": "NULL"
                 }
             ]
-        """.trimIndent()
+        """
+                .trimIndent()
 
         val servers = loader.parseServerList(json)
         assertEquals(2, servers.size)
 
         // Only "alive.example.com" resolves.
-        val filtered = loaderWithDns { hostname ->
-            if (hostname == "alive.example.com") listOf(fakeInetAddress()) else null
-        }.filterByDns(servers)
+        val filtered =
+            loaderWithDns { hostname ->
+                    if (hostname == "alive.example.com") listOf(fakeInetAddress()) else null
+                }
+                .filterByDns(servers)
 
         assertEquals(1, filtered.size)
         assertEquals("Alive", filtered[0].name)
@@ -423,7 +432,8 @@ class PublicServerListLoaderTest {
 
     @Test
     fun `filterByDns invokes progress callback for every server`() = runTest {
-        val json = """
+        val json =
+            """
             [
                 {
                     "name": "Server A", "server": "https://a.example.com/backend",
@@ -438,14 +448,14 @@ class PublicServerListLoaderTest {
                     "sponsorName": "", "sponsorURL": "NULL"
                 }
             ]
-        """.trimIndent()
+        """
+                .trimIndent()
 
         val servers = loader.parseServerList(json)
         val progressEvents = mutableListOf<Pair<Int, Int>>()
 
-        loaderWithDns { _ -> listOf(fakeInetAddress()) }.filterByDns(servers) { checked, total ->
-            progressEvents += checked to total
-        }
+        loaderWithDns { _ -> listOf(fakeInetAddress()) }
+            .filterByDns(servers) { checked, total -> progressEvents += checked to total }
 
         // One callback per server; total is always 2.
         assertEquals(2, progressEvents.size)
@@ -484,7 +494,8 @@ class PublicServerListLoaderTest {
 
     @Test
     fun `probeLatency preserves all servers regardless of probe outcome`() = runTest {
-        val json = """
+        val json =
+            """
             [
                 {
                     "name": "Fast", "server": "https://fast.example.com/backend",
@@ -499,13 +510,14 @@ class PublicServerListLoaderTest {
                     "sponsorName": "", "sponsorURL": "NULL"
                 }
             ]
-        """.trimIndent()
+        """
+                .trimIndent()
 
         val servers = loader.parseServerList(json)
         // fast.example.com responds; slow.example.com times out.
-        val probed = loaderWith(
-            pinger = Pinger { url -> if ("fast" in url) 15L else null }
-        ).probeLatency(servers)
+        val probed =
+            loaderWith(pinger = Pinger { url -> if ("fast" in url) 15L else null })
+                .probeLatency(servers)
 
         assertEquals(2, probed.size)
         val fast = probed.first { it.name == "Fast" }
@@ -516,7 +528,8 @@ class PublicServerListLoaderTest {
 
     @Test
     fun `probeLatency invokes progress callback for every server`() = runTest {
-        val json = """
+        val json =
+            """
             [
                 {
                     "name": "A", "server": "https://a.example.com/backend",
@@ -531,7 +544,8 @@ class PublicServerListLoaderTest {
                     "sponsorName": "", "sponsorURL": "NULL"
                 }
             ]
-        """.trimIndent()
+        """
+                .trimIndent()
 
         val servers = loader.parseServerList(json)
         val events = mutableListOf<Pair<Int, Int>>()
@@ -550,7 +564,8 @@ class PublicServerListLoaderTest {
 
     @Test
     fun `probed servers can be sorted by pingMs ascending for best-server selection`() = runTest {
-        val json = """
+        val json =
+            """
             [
                 {"name":"C","server":"https://c.example.com/backend","id":3,
                  "dlURL":"garbage.php","ulURL":"empty.php","pingURL":"empty.php",
@@ -562,19 +577,20 @@ class PublicServerListLoaderTest {
                  "dlURL":"garbage.php","ulURL":"empty.php","pingURL":"empty.php",
                  "getIpURL":"getIP.php","sponsorName":"","sponsorURL":"NULL"}
             ]
-        """.trimIndent()
+        """
+                .trimIndent()
 
         val pings = mapOf("c.example.com" to 80L, "a.example.com" to 12L, "b.example.com" to 45L)
         val servers = loader.parseServerList(json)
-        val probed = loaderWith(
-            pinger = Pinger { url ->
-                pings.entries.firstOrNull { url.contains(it.key) }?.value
-            }
-        ).probeLatency(servers)
+        val probed =
+            loaderWith(
+                    pinger =
+                        Pinger { url -> pings.entries.firstOrNull { url.contains(it.key) }?.value }
+                )
+                .probeLatency(servers)
 
         val best = probed.filter { it.pingMs != null }.minByOrNull { it.pingMs!! }
         assertEquals("A", best?.name)
         assertEquals(12L, best?.pingMs)
     }
 }
-
