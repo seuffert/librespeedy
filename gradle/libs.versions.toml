@@ -1,5 +1,6 @@
 [versions]
 agp = "9.2.1"
+detekt = "2.0.0-alpha.3"
 spotless = "8.5.1"
 kotlin = "2.3.21"
 coreKtx = "1.18.0"
@@ -68,6 +69,7 @@ maxmind-db = { group = "com.maxmind.db", name = "maxmind-db", version.ref = "max
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
+detekt = { id = "dev.detekt", version.ref = "detekt" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 google-dagger-hilt-android = { id = "com.google.dagger.hilt.android", version.ref = "googleDaggerHiltAndroid" }
 google-devtools-ksp = { id = "com.google.devtools.ksp", version.ref = "googleDevtoolsKsp" }

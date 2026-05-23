@@ -93,11 +93,16 @@
 - Debug APK: `./gradlew :app:assembleDebug`
 - Unit tests: `./gradlew :app:testDebugUnitTest`
 - Smoke check: `./gradlew :app:testDebugUnitTest :app:assembleDebug`
+- Static analysis: `./gradlew spotlessCheck detekt lintDebug`
+- Refresh detekt baseline (after intentional changes): `./gradlew :app:detektBaseline`
+- Refresh lint baseline (after intentional changes): `./gradlew :app:updateLintBaseline`
 - Current unit test suite size is **57** and covers engine, viewmodel, public server list loader behaviour, the public server disclaimer acknowledgement flow, and the getting-started help dialog flow.
 
 ## Editing checklist for contributors/agents
 - NEVER commit secrets, API keys, or sensitive information to the repository. If you need to use such information, use environment variables or secure vaults and ensure they are not hardcoded in the codebase. Always follow security best practices when handling sensitive data.
 - When you have a finished plan to make code changes, ask me first to execute the plan, providing a short summary what your changes will include. You may always discuss code concepts, architecture, and design patterns in detail. If you do generate code, make sure it is well-documented, follows best practices, and is relevant to the question at hand. Always explain your code and the reasoning behind it.
+- Static analysis gate: **spotlessCheck → detekt → lintDebug** must all pass before merging. `detekt` uses `dev.detekt` plugin v2.0.0-alpha.3 (JDK-25 compatible). Baselines live at `app/config/detekt/baseline.xml` (detekt) and `app/lint-baseline.xml` (lint). Refresh them with the commands above when intentional changes are needed.
+- Kotlin compiler warnings are errors (`allWarningsAsErrors = true`). Fix warnings; do not suppress them without justification.
 - If you touch benchmark logic, review both `SpeedTestEngine.kt` and `SpeedTestViewModel.kt`. The benchmark constants in `SpeedTestEngine.Companion` (`PROTOCOL_OVERHEAD_FACTOR`, stream counts, timing values, warmup thresholds, `UPLOAD_RAMP_EXCLUSION_MS`, `UPLOAD_STREAM_WARMUP_BYTES`, `UPLOAD_EMA_ALPHA`) are empirically tuned — do not modify them without explicit instruction and justification.
 - If you touch reachability or URL handling, preserve debounce and dual-stack probes. URL normalization and endpoint logic lives in `ServerBackend.kt`, not in `SpeedTestEngine`. `saveUrlToHistory()` in `SpeedTestViewModel` is called only when the reachability check succeeds **and** `selectedPublicServer == null` — preserve this guard so public server picks never pollute the manual URL history.
 - If you touch `DnsResolver` or `Pinger`, update both the production implementation in `di/NetworkModule.kt` **and** all fakes in `PublicServerListLoaderTest.kt` and related tests. `DnsResolver` returns `List<InetAddress>?` (not `Boolean`).

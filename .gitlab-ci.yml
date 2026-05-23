@@ -50,7 +50,7 @@ verify_and_build:
     # Run all tasks in a single command.
     # Gradle's task graph ensures 'compile' is only run once and reused for all.
     # spotlessCheck runs first — formatting violations fail fast before any compilation.
-    - ./gradlew spotlessCheck lintDebug testDebugUnitTest
+    - ./gradlew spotlessCheck detekt lintDebug testDebugUnitTest
     # Only build APKs on main or tags to save CI minutes on feature branches
     - |
       is_release_tag=false
@@ -127,7 +127,9 @@ verify_and_build:
     reports:
       dotenv: build.env
     paths:
+      - app/build/reports/detekt/
       - app/build/reports/lint-results-debug.html
+      - app/build/reports/lint-results-debug.xml
       - app/build/reports/tests/testDebugUnitTest/
       - app/build/outputs/apk/debug/*.apk
       - app/build/outputs/apk/release/*.apk

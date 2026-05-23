@@ -1,0 +1,35 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CognitiveComplexMethod:SpeedBandwidthChart.kt:@Composable fun SpeedBandwidthChart</ID>
+    <ID>CognitiveComplexMethod:SpeedTestEngine.kt:SpeedTestEngine$suspend fun checkReachability: ReachabilityResult</ID>
+    <ID>CognitiveComplexMethod:SpeedTestEngine.kt:SpeedTestEngine$suspend fun measureDownload: Pair&lt;Double, Double&gt;</ID>
+    <ID>CognitiveComplexMethod:SpeedTestEngine.kt:SpeedTestEngine$suspend fun measurePing: Pair&lt;Double, Double&gt;</ID>
+    <ID>CognitiveComplexMethod:SpeedTestEngine.kt:SpeedTestEngine$suspend fun measureUpload: Pair&lt;Double, Double&gt;</ID>
+    <ID>CognitiveComplexMethod:SpeedTestScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun SpeedTestScreenContent</ID>
+    <ID>CognitiveComplexMethod:SpeedTestViewModel.kt:SpeedTestViewModel$private fun checkServerUrl</ID>
+    <ID>CyclomaticComplexMethod:SpeedBandwidthChart.kt:@Composable fun SpeedBandwidthChart</ID>
+    <ID>CyclomaticComplexMethod:SpeedTestEngine.kt:SpeedTestEngine$suspend fun measureDownload: Pair&lt;Double, Double&gt;</ID>
+    <ID>CyclomaticComplexMethod:SpeedTestEngine.kt:SpeedTestEngine$suspend fun measureUpload: Pair&lt;Double, Double&gt;</ID>
+    <ID>CyclomaticComplexMethod:SpeedTestScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun SpeedTestScreenContent</ID>
+    <ID>CyclomaticComplexMethod:SpeedTestViewModel.kt:SpeedTestViewModel$private fun checkServerUrl</ID>
+    <ID>LargeClass:SpeedTestViewModel.kt:SpeedTestViewModel : AndroidViewModel</ID>
+    <ID>LongMethod:AboutScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun AboutScreen</ID>
+    <ID>LongMethod:MetricCard.kt:@Composable fun MetricCard</ID>
+    <ID>LongMethod:SpeedBandwidthChart.kt:@Composable fun SpeedBandwidthChart</ID>
+    <ID>LongMethod:SpeedTestEngine.kt:SpeedTestEngine$suspend fun measureDownload: Pair&lt;Double, Double&gt;</ID>
+    <ID>LongMethod:SpeedTestEngine.kt:SpeedTestEngine$suspend fun measureUpload: Pair&lt;Double, Double&gt;</ID>
+    <ID>LongMethod:SpeedTestScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun SpeedTestScreenContent</ID>
+    <ID>LongMethod:SpeedTestViewModel.kt:SpeedTestViewModel$fun startTest</ID>
+    <ID>LongMethod:SpeedTestViewModel.kt:SpeedTestViewModel$private fun checkServerUrl</ID>
+    <ID>LongMethod:SpeedTestViewModel.kt:SpeedTestViewModel$private fun doLoadPublicServerList</ID>
+    <ID>SwallowedException:PublicServerListLoader.kt:PublicServerListLoader$e: Exception</ID>
+    <ID>SwallowedException:ServerBackend.kt:ServerBackendResolver$e: IllegalArgumentException</ID>
+    <ID>SwallowedException:SpeedTestEngine.kt:SpeedTestEngine$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:CountryLookupRepository.kt:CountryLookupRepository$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:PublicServerListLoader.kt:PublicServerListLoader$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SpeedTestEngine.kt:SpeedTestEngine$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SpeedTestViewModel.kt:SpeedTestViewModel$e: Exception</ID>
+  </CurrentIssues>
+</SmellBaseline>

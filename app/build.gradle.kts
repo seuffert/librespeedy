@@ -3,6 +3,7 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.detekt)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.google.dagger.hilt.android)
     alias(libs.plugins.google.devtools.ksp)
@@ -75,9 +76,47 @@ android {
             enableSplit = false
         }
     }
+
+    lint {
+        // Capture existing warnings as a one-time baseline; re-run
+        // `./gradlew updateLintBaseline` to refresh after intentional changes.
+        baseline = file("lint-baseline.xml")
+        warningsAsErrors = true
+        abortOnError = true
+        // CI runs lintDebug explicitly; skip the implicit release lint pass.
+        checkReleaseBuilds = false
+        xmlReport = true
+    }
 }
 
-kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        allWarningsAsErrors.set(true)
+    }
+}
+
+detekt {
+    // Only scan hand-written sources; exclude KSP/Hilt generated code.
+    source.setFrom("src/main/java", "src/test/java")
+    config.setFrom(files("$rootDir/config/detekt/detekt.yml"))
+    buildUponDefaultConfig = true
+    allRules = false
+    // Fail the build on warnings and above (replaces 1.x build.maxIssues).
+    failOnSeverity.set(dev.detekt.gradle.extensions.FailOnSeverity.Warning)
+    // Capture existing findings as a one-time baseline; re-run
+    // `./gradlew detektBaseline` to refresh after intentional changes.
+    baseline = file("$projectDir/config/detekt/baseline.xml")
+}
+
+// Detekt embeds Kotlin compiler which needs JVM target pinned to 17
+// (JDK 25 would be picked up from the Gradle daemon otherwise).
+tasks.withType<dev.detekt.gradle.Detekt>().configureEach {
+    jvmTarget.set("17")
+}
+tasks.withType<dev.detekt.gradle.DetektCreateBaselineTask>().configureEach {
+    jvmTarget.set("17")
+}
 
 dependencies {
     implementation(libs.androidx.core.ktx)
