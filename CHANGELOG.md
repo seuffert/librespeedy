@@ -2,6 +2,23 @@
 
 All notable changes to LibreSpeedy are documented here.
 
+## [Unreleased]
+
+### Fixes
+- Normalize locale tag matching via language and script (instead of raw `toLanguageTag()`) and disable Google Play Store language splits to ensure reliable in-app language switching in release builds
+- Preserve exception causes by properly chaining them in `SpeedTestException` wrapping sites
+- Format `SpeedTestException` throw in `PublicServerListLoader` to satisfy ktfmt line-length rules
+
+### Build & Quality Tooling
+- Upgrade Gradle to version 9.5.1
+- Suppress `@Incubating` Gradle API warnings in build scripts
+- Add Spotless integration (using ktfmt 0.54 and Kotlinlang style) for automated Kotlin and Gradle formatting
+- Add Detekt 2.0.0-alpha.3, enforce `allWarningsAsErrors = true`, and harden Android Lint rules
+- Update `json` dependency to version `"20260522"`
+
+### Documentation
+- Document R8/ProGuard release-build pitfalls in `AGENTS.md`
+
 ## [0.5.1] – 2026-05-23
 
 - Fix: add ProGuard keep rules for `com.maxmind.db` so R8 no longer strips the MMDB reader in release builds, restoring country flags for servers and the IP card
