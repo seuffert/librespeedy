@@ -2,6 +2,10 @@
 
 All notable changes to LibreSpeedy are documented here.
 
+## [0.5.1] – 2026-05-23
+
+- Fix: add ProGuard keep rules for `com.maxmind.db` so R8 no longer strips the MMDB reader in release builds, restoring country flags for servers and the IP card
+
 ## [0.5.0] – 2026-05-19
 
 - Country flags for public servers in the server-selection sheet, resolved offline via the bundled DB-IP Country Lite MMDB database (`com.maxmind.db:maxmind-db`); IPv4 preferred over IPv6 for lookup

@@ -25,14 +25,14 @@ RepoType: git
 Repo: https://gitlab.com/olidroid/librespeedy
 
 Builds:
-  - versionName: 0.2.0
-    versionCode: 200
-    commit: v0.2.0
+  - versionName: 0.5.1
+    versionCode: 501
+    commit: v0.5.1
     subdir: app
     gradle:
       - yes
 
 AutoUpdateMode: Version v%v
 UpdateCheckMode: Tags
-CurrentVersion: 0.2.0
-CurrentVersionCode: 200
+CurrentVersion: 0.5.1
+CurrentVersionCode: 501
