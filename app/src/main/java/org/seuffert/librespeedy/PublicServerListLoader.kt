@@ -108,7 +108,10 @@ constructor(
                         throw e
                     } catch (e: Exception) {
                         Log.e(TAG, "load() network error: ${e.message}", e)
-                        throw SpeedTestException("Failed to fetch server list: ${e.message}", cause = e)
+                        throw SpeedTestException(
+                            "Failed to fetch server list: ${e.message}",
+                            cause = e,
+                        )
                     }
 
                 // ── Step 2: JSON parse ────────────────────────────────────────

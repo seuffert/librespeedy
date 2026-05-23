@@ -111,12 +111,9 @@ detekt {
 
 // Detekt embeds Kotlin compiler which needs JVM target pinned to 17
 // (JDK 25 would be picked up from the Gradle daemon otherwise).
-tasks.withType<dev.detekt.gradle.Detekt>().configureEach {
-    jvmTarget.set("17")
-}
-tasks.withType<dev.detekt.gradle.DetektCreateBaselineTask>().configureEach {
-    jvmTarget.set("17")
-}
+tasks.withType<dev.detekt.gradle.Detekt>().configureEach { jvmTarget.set("17") }
+
+tasks.withType<dev.detekt.gradle.DetektCreateBaselineTask>().configureEach { jvmTarget.set("17") }
 
 dependencies {
     implementation(libs.androidx.core.ktx)
