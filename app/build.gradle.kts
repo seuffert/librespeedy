@@ -73,6 +73,7 @@ android {
             // present on-device. Without this, Play Store delivers language resources
             // as separate splits that may not yet be downloaded when the user switches
             // language via LocaleManager, causing a silent fallback to the default locale.
+            @Suppress("UnstableApiUsage")
             enableSplit = false
         }
     }
