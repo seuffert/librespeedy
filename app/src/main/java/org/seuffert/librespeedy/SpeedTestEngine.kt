@@ -42,7 +42,7 @@ private const val TAG = "LSP-Engine"
 
 data class IpInfo(val ip: String, val isp: String = "")
 
-class SpeedTestException(message: String) : Exception(message)
+class SpeedTestException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 sealed class ReachabilityResult {
     object Success : ReachabilityResult()
@@ -353,7 +353,7 @@ constructor(baseClient: OkHttpClient, @ApplicationContext context: Context) {
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Ping warmup failed", e)
-                throw SpeedTestException("Server unreachable: ${e.message}")
+                throw SpeedTestException("Server unreachable: ${e.message}", cause = e)
             }
 
             val pings = mutableListOf<Double>()

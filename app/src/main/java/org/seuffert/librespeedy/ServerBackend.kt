@@ -122,7 +122,7 @@ object ServerBackendResolver {
             try {
                 url.toHttpUrl()
             } catch (e: IllegalArgumentException) {
-                throw SpeedTestException("Invalid URL format: ${e.message}")
+                throw SpeedTestException("Invalid URL format: ${e.message}", cause = e)
             }
 
         if (httpUrl.scheme != "http" && httpUrl.scheme != "https") {

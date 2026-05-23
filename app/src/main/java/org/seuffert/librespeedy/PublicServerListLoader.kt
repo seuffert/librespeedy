@@ -108,7 +108,7 @@ constructor(
                         throw e
                     } catch (e: Exception) {
                         Log.e(TAG, "load() network error: ${e.message}", e)
-                        throw SpeedTestException("Failed to fetch server list: ${e.message}")
+                        throw SpeedTestException("Failed to fetch server list: ${e.message}", cause = e)
                     }
 
                 // ── Step 2: JSON parse ────────────────────────────────────────
@@ -161,8 +161,8 @@ constructor(
             try {
                 JSONArray(json)
             } catch (e: Exception) {
-                Log.e(TAG, "parseServerList() JSON parse failed: ${e.message}")
-                throw SpeedTestException("Invalid server list JSON: ${e.message}")
+                Log.e(TAG, "parseServerList() JSON parse failed: ${e.message}", e)
+                throw SpeedTestException("Invalid server list JSON: ${e.message}", cause = e)
             }
 
         Log.d(TAG, "parseServerList() JSON array contains ${array.length()} entries")
@@ -204,13 +204,16 @@ constructor(
                             sponsorURL = sponsorUrlRaw,
                         )
                     )
-                } catch (e: Exception) {
+                } catch (ignored: Exception) {
+                    // Resilient parser: skip individual malformed entries rather than
+                    // failing the entire list load.
                     skipped++
                     val serverHint =
                         runCatching { entry.optString("server") }.getOrDefault("<unreadable>")
                     Log.w(
                         TAG,
-                        "parseServerList() skipping entry[$i] server='$serverHint': ${e.message}",
+                        "parseServerList() skipping entry[$i] server='$serverHint': ${ignored.message}",
+                        ignored,
                     )
                 }
             }
