@@ -66,6 +66,16 @@ android {
     buildFeatures {
         compose = true
     }
+
+    bundle {
+        language {
+            // Disable per-language APK splits so all locale resources are always
+            // present on-device. Without this, Play Store delivers language resources
+            // as separate splits that may not yet be downloaded when the user switches
+            // language via LocaleManager, causing a silent fallback to the default locale.
+            enableSplit = false
+        }
+    }
 }
 
 kotlin {
