@@ -6,7 +6,7 @@ All development, documentation, and community discussion takes place on GitLab.
 
 👉 **[Click here to visit the official repository on GitLab](https://gitlab.com/olidroid/librespeedy)**
 
-# <img src="fastlane/metadata/android/en-US/images/icon.png" width="48" height="48"> LibreSpeedy
+# <img src="https://gitlab.com/olidroid/librespeedy/-/raw/main/fastlane/metadata/android/en-US/images/icon.png" width="48" height="48"> LibreSpeedy
 
 LibreSpeedy is an Android client for self-hosted [LibreSpeed](https://github.com/librespeed/speedtest) servers.
 It measures ping, jitter, download, and upload with a privacy-first design and a benchmark-tuned network engine.

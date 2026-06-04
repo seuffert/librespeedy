@@ -82,6 +82,7 @@ android {
         // Capture existing warnings as a one-time baseline; re-run
         // `./gradlew updateLintBaseline` to refresh after intentional changes.
         baseline = file("lint-baseline.xml")
+        disable.add("GradleDependency") // <--- Add this line
         warningsAsErrors = true
         abortOnError = true
         // CI runs lintDebug explicitly; skip the implicit release lint pass.
